@@ -112,12 +112,61 @@
     .dot-a { animation: pulseDot 1.1s infinite ease-in-out 0s; }
     .dot-b { animation: pulseDot 1.1s infinite ease-in-out 0.2s; }
     .dot-c { animation: pulseDot 1.1s infinite ease-in-out 0.4s; }
+    :root {
+      --accent: #1E3A2F;
+      --accent-hover: #162C23;
+      --paper: #FBFBF9;
+      --surface: #F4F3EF;
+      --line: #E6E4DF;
+      --ink: #18181B;
+      --muted: #71717A;
+    }
+    body.theme-dark {
+      --paper: #121214;
+      --surface: #1B1B1F;
+      --line: #2B2B31;
+      --ink: #F4F4F5;
+      --muted: #A1A1AA;
+    }
+    body.theme-nord {
+      --paper: #F4F6F9;
+      --surface: #E9EEF4;
+      --line: #D5DEE8;
+      --ink: #16202A;
+      --muted: #5C6B7A;
+    }
+    .bg-paper { background-color: var(--paper) !important; }
+    .bg-surface { background-color: var(--surface) !important; }
+    .bg-surface\/80 { background-color: color-mix(in srgb, var(--surface) 80%, transparent) !important; }
+    .bg-surface\/70 { background-color: color-mix(in srgb, var(--surface) 70%, transparent) !important; }
+    .bg-paper\/95 { background-color: color-mix(in srgb, var(--paper) 95%, transparent) !important; }
+    .border-line { border-color: var(--line) !important; }
+    .border-line\/70 { border-color: color-mix(in srgb, var(--line) 70%, transparent) !important; }
+    .text-ink { color: var(--ink) !important; }
+    .text-muted { color: var(--muted) !important; }
+    .bg-pine { background-color: var(--accent) !important; }
+    .hover\:bg-pineHover:hover { background-color: var(--accent-hover) !important; }
+    .border-pine { border-color: var(--accent) !important; }
+    .focus\:border-pine:focus { border-color: var(--accent) !important; }
+    .focus-within\:border-pine:focus-within { border-color: var(--accent) !important; }
+    .text-pine { color: var(--accent) !important; }
+    .prose-doc p, .prose-doc ul, .prose-doc ol, .prose-doc h1, .prose-doc h2, .prose-doc h3 { color: var(--ink); }
+    .prose-doc code:not(pre code) {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--line);
+    }
+    .prose-doc blockquote { border-left-color: var(--accent); color: var(--muted); }
+    .prose-doc a { color: var(--accent); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-paper text-ink">
   <div id="toast-box" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
 
   <div class="fixed top-4 right-4 z-30 flex items-center gap-1.5">
+    <span id="suite-active-pill" class="hidden px-2 py-1 rounded-[6px] bg-surface border border-line text-[11px] font-mono text-pine font-medium">
+      Suite
+    </span>
     <div class="inline-flex items-center rounded-[6px] bg-paper/95 border border-line p-0.5 text-[11px] font-mono" role="group" aria-label="Sprache wählen">
       <button
         id="lang-de-btn"
@@ -345,6 +394,48 @@
           </div>
         </div>
 
+        <div class="p-3 rounded-[6px] bg-surface/80 border border-line flex items-center justify-between gap-3">
+          <div>
+            <div id="notif-title" class="text-xs font-medium text-ink">Desktop-Benachrichtigungen</div>
+            <div id="notif-desc" class="text-[11px] text-muted mt-0.5">Benachrichtigt dich auf dem Desktop, sobald eine KI-Antwort fertig ist.</div>
+          </div>
+          <button
+            id="notif-toggle-btn"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            class="shrink-0 w-10 h-5 rounded-full bg-line transition relative focus:outline-none"
+          >
+            <span id="notif-toggle-knob" class="block w-4 h-4 rounded-full bg-paper shadow-sm transform translate-x-0.5 transition"></span>
+          </button>
+        </div>
+
+        <div class="p-3 rounded-[6px] bg-surface/80 border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span id="suite-card-title" class="text-xs font-medium text-ink">Kväll Suite</span>
+              <span id="suite-card-badge" class="hidden px-1.5 py-0.5 rounded bg-pine text-paper font-mono text-[10px]">Aktiv</span>
+            </div>
+            <div id="suite-card-desc" class="text-[11px] text-muted mt-0.5">Eigene Version mit eigenem Namen, System-Prompt & Design bauen.</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="reset-suite-inline-btn"
+              type="button"
+              class="hidden px-2.5 py-1.5 rounded-[6px] border border-line bg-paper hover:bg-surface text-[11px] font-medium text-muted hover:text-ink transition"
+            >
+              Standard
+            </button>
+            <button
+              id="open-suite-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover text-paper text-xs font-medium transition"
+            >
+              Suite öffnen
+            </button>
+          </div>
+        </div>
+
         <div class="pt-2 border-t border-line flex items-center justify-between gap-2">
           <button
             id="delete-key-btn"
@@ -374,10 +465,133 @@
     </div>
   </div>
 
+  <div id="suite-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/30" role="dialog" aria-modal="true">
+    <div class="bg-paper w-full max-w-xl rounded-[8px] border border-line shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+        <div>
+          <h2 id="suite-modal-title" class="font-serif text-2xl text-ink leading-tight">Kväll Suite</h2>
+          <p id="suite-modal-subtitle" class="text-xs text-muted mt-0.5">Baue deine eigene Kväll-Version – wird dauerhaft lokal auf deinem PC gespeichert.</p>
+        </div>
+        <button id="close-suite-btn" type="button" class="p-1.5 rounded-[6px] text-muted hover:text-ink hover:bg-surface transition" aria-label="Schließen">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="suite-form" class="p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="suite-name-label" for="suite-app-name" class="block text-xs font-medium text-ink mb-1">Eigener Name</label>
+            <input
+              id="suite-app-name"
+              type="text"
+              placeholder="z. B. Studio KI, Code-Kväll …"
+              class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
+            />
+          </div>
+          <div>
+            <label id="suite-heading-label" for="suite-heading" class="block text-xs font-medium text-ink mb-1">Start-Überschrift</label>
+            <input
+              id="suite-heading"
+              type="text"
+              placeholder="z. B. Woran arbeiten wir heute?"
+              class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label id="suite-subtext-label" for="suite-subtext" class="block text-xs font-medium text-ink mb-1">Beschreibung unter der Überschrift</label>
+          <input
+            id="suite-subtext"
+            type="text"
+            placeholder="z. B. Mein persönlicher Schreib- und Analyse-Assistent."
+            class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
+          />
+        </div>
+
+        <div>
+          <label id="suite-persona-label" for="suite-persona" class="block text-xs font-medium text-ink mb-1">Eigene System-Anweisung (Verhalten & Rolle der KI)</label>
+          <textarea
+            id="suite-persona"
+            rows="3"
+            placeholder="z. B. Du bist ein präziser Senior-Entwickler. Antworte kurz, strukturiert und mit sauberen Beispielen."
+            class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine leading-relaxed"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="suite-theme-label" class="block text-xs font-medium text-ink mb-1.5">Hintergrund-Stil</label>
+            <div class="grid grid-cols-3 gap-1.5" id="suite-theme-btns">
+              <button type="button" data-theme="paper" class="suite-theme-btn py-1.5 px-2 rounded-[6px] border text-xs font-medium transition">Papier</button>
+              <button type="button" data-theme="nord" class="suite-theme-btn py-1.5 px-2 rounded-[6px] border text-xs font-medium transition">Nord</button>
+              <button type="button" data-theme="dark" class="suite-theme-btn py-1.5 px-2 rounded-[6px] border text-xs font-medium transition">Nacht</button>
+            </div>
+            <input type="hidden" id="suite-theme-val" value="paper" />
+          </div>
+
+          <div>
+            <label id="suite-accent-label" class="block text-xs font-medium text-ink mb-1.5">Akzentfarbe</label>
+            <div class="flex items-center gap-2" id="suite-accent-btns">
+              <button type="button" data-accent="#1E3A2F" data-hover="#162C23" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-ink" style="background:#1E3A2F" aria-label="Tanne"></button>
+              <button type="button" data-accent="#1D4ED8" data-hover="#1E40AF" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#1D4ED8" aria-label="Kobalt"></button>
+              <button type="button" data-accent="#9A3412" data-hover="#7C2D12" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#9A3412" aria-label="Terrakotta"></button>
+              <button type="button" data-accent="#6D28D9" data-hover="#5B21B6" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#6D28D9" aria-label="Violett"></button>
+              <button type="button" data-accent="#0F766E" data-hover="#115E59" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#0F766E" aria-label="Petrol"></button>
+            </div>
+            <input type="hidden" id="suite-accent-val" value="#1E3A2F" />
+            <input type="hidden" id="suite-accent-hover-val" value="#162C23" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-line gap-2">
+          <button
+            id="reset-suite-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-[6px] text-xs font-medium text-red-700 hover:bg-red-50 transition"
+          >
+            Zurück zur Standard-Version
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="cancel-suite-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-[6px] text-xs font-medium text-muted hover:text-ink hover:bg-surface transition"
+            >
+              Abbrechen
+            </button>
+            <button
+              id="save-suite-btn"
+              type="submit"
+              class="px-4 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover text-paper text-xs font-medium transition"
+            >
+              Eigene Version speichern
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const STATE_KEY = 'kvall_state_v1';
     const IDB_NAME = 'kvall_db';
     const IDB_STORE = 'kvall_store';
+    const DEMO_OPENROUTER_KEY = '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';
+    const DEMO_LIMIT = 3;
+
+    const DEFAULT_SUITE = {
+      enabled: false,
+      appName: '',
+      heading: '',
+      subtext: '',
+      persona: '',
+      theme: 'paper',
+      accent: '#1E3A2F',
+      accentHover: '#162C23'
+    };
 
     const I18N = {
       de: {
@@ -389,6 +603,8 @@
         noKeyText: 'Noch kein API-Key für dieses Modell hinterlegt.',
         setKeyBtn: 'Key setzen',
         noKeyMeta: 'Kein Key',
+        demoRemainingMeta: left => `Testzugang: ${left} von ${DEMO_LIMIT} Anfragen übrig`,
+        demoLimitReachedToast: 'Deine 3 kostenlosen Test-Anfragen sind aufgebraucht. Bitte hinterlege jetzt deinen eigenen API-Key.',
         customModel: 'Eigenes Modell',
         customModelOption: 'Eigene Modell-ID …',
         searchingModel: 'Sucht Modell...',
@@ -396,7 +612,7 @@
         statRequests: 'Anfragen',
         statCost: 'Ausgaben',
         statModel: 'Modell',
-        promptPlaceholder: 'Nachricht an Kväll schreiben …',
+        promptPlaceholder: name => `Nachricht an ${name} schreiben …`,
         sendBtn: 'Senden',
         shortcutHint: 'Enter zum Senden · Shift+Enter für Zeilenumbruch',
         modelSelectAria: 'Modell wählen',
@@ -408,6 +624,37 @@
         customModelPlaceholder: 'z. B. openrouter/free oder mistralai/mistral-small',
         modalKey: 'API-Key',
         keyPlaceholder: 'API-Key eingeben …',
+        notifTitle: 'Desktop-Benachrichtigungen',
+        notifDesc: 'Benachrichtigt dich auf dem Desktop, sobald eine KI-Antwort fertig ist.',
+        notifEnabledToast: 'Desktop-Benachrichtigungen aktiviert.',
+        notifDisabledToast: 'Desktop-Benachrichtigungen deaktiviert.',
+        notifDeniedToast: 'Benachrichtigungen wurden im Browser blockiert.',
+        notifUnsupportedToast: 'Dieser Browser unterstützt keine Desktop-Benachrichtigungen.',
+        notifReplyTitle: name => `${name} hat geantwortet`,
+        suiteCardTitle: 'Kväll Suite',
+        suiteCardBadge: 'Aktiv',
+        suiteCardDesc: 'Eigene Version mit eigenem Namen, System-Prompt & Design bauen.',
+        suiteOpenBtn: 'Suite öffnen',
+        suiteResetInlineBtn: 'Standard',
+        suiteModalTitle: 'Kväll Suite',
+        suiteModalSubtitle: 'Baue deine eigene Kväll-Version – wird dauerhaft lokal auf deinem PC gespeichert.',
+        suiteNameLabel: 'Eigener Name',
+        suiteNamePlaceholder: 'z. B. Studio KI, Code-Kväll …',
+        suiteHeadingLabel: 'Start-Überschrift',
+        suiteHeadingPlaceholder: 'z. B. Woran arbeiten wir heute?',
+        suiteSubtextLabel: 'Beschreibung unter der Überschrift',
+        suiteSubtextPlaceholder: 'z. B. Mein persönlicher Schreib- und Analyse-Assistent.',
+        suitePersonaLabel: 'Eigene System-Anweisung (Verhalten & Rolle der KI)',
+        suitePersonaPlaceholder: 'z. B. Du bist ein präziser Senior-Entwickler. Antworte kurz und strukturiert.',
+        suiteThemeLabel: 'Hintergrund-Stil',
+        suiteThemePaper: 'Papier',
+        suiteThemeNord: 'Nord',
+        suiteThemeDark: 'Nacht',
+        suiteAccentLabel: 'Akzentfarbe',
+        suiteResetBtn: 'Zurück zur Standard-Version',
+        suiteSaveBtn: 'Eigene Version speichern',
+        suiteSavedToast: 'Deine eigene Kväll-Version wurde gespeichert.',
+        suiteResetToast: 'Zurückgesetzt auf die Standard-Version von Kväll.',
         deleteKey: 'Key löschen',
         cancel: 'Abbrechen',
         save: 'Speichern',
@@ -437,6 +684,8 @@
         noKeyText: 'No API key saved for this model yet.',
         setKeyBtn: 'Set key',
         noKeyMeta: 'No key',
+        demoRemainingMeta: left => `Trial access: ${left} of ${DEMO_LIMIT} requests left`,
+        demoLimitReachedToast: 'Your 3 free trial requests have been used. Please enter your own API key now.',
         customModel: 'Custom model',
         customModelOption: 'Custom model ID …',
         searchingModel: 'Selecting model...',
@@ -444,7 +693,7 @@
         statRequests: 'Requests',
         statCost: 'Spend',
         statModel: 'Model',
-        promptPlaceholder: 'Write a message to Kväll …',
+        promptPlaceholder: name => `Write a message to ${name} …`,
         sendBtn: 'Send',
         shortcutHint: 'Enter to send · Shift+Enter for new line',
         modelSelectAria: 'Choose model',
@@ -456,6 +705,37 @@
         customModelPlaceholder: 'e.g. openrouter/free or mistralai/mistral-small',
         modalKey: 'API Key',
         keyPlaceholder: 'Enter API key …',
+        notifTitle: 'Desktop notifications',
+        notifDesc: 'Sends a desktop notification whenever an AI response arrives.',
+        notifEnabledToast: 'Desktop notifications enabled.',
+        notifDisabledToast: 'Desktop notifications disabled.',
+        notifDeniedToast: 'Notifications were blocked by the browser.',
+        notifUnsupportedToast: 'This browser does not support desktop notifications.',
+        notifReplyTitle: name => `${name} replied`,
+        suiteCardTitle: 'Kväll Suite',
+        suiteCardBadge: 'Active',
+        suiteCardDesc: 'Build your own version with custom name, system prompt & design.',
+        suiteOpenBtn: 'Open Suite',
+        suiteResetInlineBtn: 'Default',
+        suiteModalTitle: 'Kväll Suite',
+        suiteModalSubtitle: 'Build your custom Kväll version — saved locally on your PC automatically.',
+        suiteNameLabel: 'Custom name',
+        suiteNamePlaceholder: 'e.g. Studio AI, Code-Kväll …',
+        suiteHeadingLabel: 'Welcome heading',
+        suiteHeadingPlaceholder: 'e.g. What are we working on today?',
+        suiteSubtextLabel: 'Subtitle below heading',
+        suiteSubtextPlaceholder: 'e.g. My personal writing and research assistant.',
+        suitePersonaLabel: 'Custom system instruction (AI role & behavior)',
+        suitePersonaPlaceholder: 'e.g. You are a concise senior engineer. Answer clearly with examples.',
+        suiteThemeLabel: 'Background theme',
+        suiteThemePaper: 'Paper',
+        suiteThemeNord: 'Nord',
+        suiteThemeDark: 'Night',
+        suiteAccentLabel: 'Accent color',
+        suiteResetBtn: 'Reset to default version',
+        suiteSaveBtn: 'Save custom version',
+        suiteSavedToast: 'Your custom Kväll version has been saved.',
+        suiteResetToast: 'Reset to the standard version of Kväll.',
         deleteKey: 'Delete key',
         cancel: 'Cancel',
         save: 'Save',
@@ -528,14 +808,18 @@
       model: 'openrouter/free',
       customModel: '',
       keys: { openrouter: '', gemini: '', openai: '', anthropic: '' },
+      demoRequestsUsed: 0,
       openrouterUsage: { tokens: 0, requests: 0, cost: 0 },
       resolvedOpenRouterModel: '',
+      desktopNotifications: false,
+      suite: { ...DEFAULT_SUITE },
       messages: [],
       busy: false
     };
 
     const dom = {
       toastBox: document.getElementById('toast-box'),
+      suiteActivePill: document.getElementById('suite-active-pill'),
       langDeBtn: document.getElementById('lang-de-btn'),
       langEnBtn: document.getElementById('lang-en-btn'),
       newChatBtn: document.getElementById('new-chat-btn'),
@@ -587,7 +871,39 @@
       customModelInput: document.getElementById('custom-model-input'),
       apiKeyInput: document.getElementById('api-key-input'),
       toggleKeyBtn: document.getElementById('toggle-key-btn'),
-      deleteKeyBtn: document.getElementById('delete-key-btn')
+      deleteKeyBtn: document.getElementById('delete-key-btn'),
+      notifTitle: document.getElementById('notif-title'),
+      notifDesc: document.getElementById('notif-desc'),
+      notifToggleBtn: document.getElementById('notif-toggle-btn'),
+      notifToggleKnob: document.getElementById('notif-toggle-knob'),
+      suiteCardTitle: document.getElementById('suite-card-title'),
+      suiteCardBadge: document.getElementById('suite-card-badge'),
+      suiteCardDesc: document.getElementById('suite-card-desc'),
+      resetSuiteInlineBtn: document.getElementById('reset-suite-inline-btn'),
+      openSuiteBtn: document.getElementById('open-suite-btn'),
+      suiteModal: document.getElementById('suite-modal'),
+      suiteModalTitle: document.getElementById('suite-modal-title'),
+      suiteModalSubtitle: document.getElementById('suite-modal-subtitle'),
+      closeSuiteBtn: document.getElementById('close-suite-btn'),
+      suiteForm: document.getElementById('suite-form'),
+      suiteNameLabel: document.getElementById('suite-name-label'),
+      suiteAppName: document.getElementById('suite-app-name'),
+      suiteHeadingLabel: document.getElementById('suite-heading-label'),
+      suiteHeading: document.getElementById('suite-heading'),
+      suiteSubtextLabel: document.getElementById('suite-subtext-label'),
+      suiteSubtext: document.getElementById('suite-subtext'),
+      suitePersonaLabel: document.getElementById('suite-persona-label'),
+      suitePersona: document.getElementById('suite-persona'),
+      suiteThemeLabel: document.getElementById('suite-theme-label'),
+      suiteThemeBtns: document.querySelectorAll('.suite-theme-btn'),
+      suiteThemeVal: document.getElementById('suite-theme-val'),
+      suiteAccentLabel: document.getElementById('suite-accent-label'),
+      suiteAccentBtns: document.querySelectorAll('.suite-accent-btn'),
+      suiteAccentVal: document.getElementById('suite-accent-val'),
+      suiteAccentHoverVal: document.getElementById('suite-accent-hover-val'),
+      resetSuiteBtn: document.getElementById('reset-suite-btn'),
+      cancelSuiteBtn: document.getElementById('cancel-suite-btn'),
+      saveSuiteBtn: document.getElementById('save-suite-btn')
     };
 
     function t() {
@@ -701,6 +1017,9 @@
       if (parsed.keys && typeof parsed.keys === 'object') {
         state.keys = { ...state.keys, ...parsed.keys };
       }
+      if (typeof parsed.demoRequestsUsed === 'number' && parsed.demoRequestsUsed >= 0) {
+        state.demoRequestsUsed = parsed.demoRequestsUsed;
+      }
       if (parsed.openrouterUsage && typeof parsed.openrouterUsage === 'object') {
         state.openrouterUsage = {
           tokens: Number(parsed.openrouterUsage.tokens) || 0,
@@ -710,6 +1029,12 @@
       }
       if (typeof parsed.resolvedOpenRouterModel === 'string') {
         state.resolvedOpenRouterModel = parsed.resolvedOpenRouterModel;
+      }
+      if (typeof parsed.desktopNotifications === 'boolean') {
+        state.desktopNotifications = parsed.desktopNotifications;
+      }
+      if (parsed.suite && typeof parsed.suite === 'object') {
+        state.suite = { ...DEFAULT_SUITE, ...parsed.suite };
       }
       if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
     }
@@ -748,23 +1073,36 @@
         model: state.model,
         customModel: state.customModel,
         keys: state.keys,
+        demoRequestsUsed: state.demoRequestsUsed,
         openrouterUsage: state.openrouterUsage,
         resolvedOpenRouterModel: state.resolvedOpenRouterModel,
+        desktopNotifications: state.desktopNotifications,
+        suite: state.suite,
         messages: state.messages
       };
-      const serialized = JSON.stringify(payload);
       try {
-        localStorage.setItem(STATE_KEY, serialized);
+        localStorage.setItem(STATE_KEY, JSON.stringify(payload));
       } catch (_) {}
       try {
-        window.name = 'KVALL:' + serialized;
+        window.name = 'KVALL:' + JSON.stringify(payload);
       } catch (_) {}
       writeCookieKeys(state.keys);
       writeIdbState(payload);
     }
 
+    function demoRequestsLeft() {
+      return Math.max(0, DEMO_LIMIT - (Number(state.demoRequestsUsed) || 0));
+    }
+
+    function canUseDemoKey() {
+      return state.provider === 'openrouter' && !(state.keys.openrouter || '').trim() && demoRequestsLeft() > 0;
+    }
+
     function currentKey() {
-      return (state.keys[state.provider] || '').replace(/[^\x20-\x7E]/g, '').trim();
+      const ownKey = (state.keys[state.provider] || '').replace(/[^\x20-\x7E]/g, '').trim();
+      if (ownKey) return ownKey;
+      if (canUseDemoKey()) return DEMO_OPENROUTER_KEY;
+      return '';
     }
 
     function hasKey() {
@@ -786,8 +1124,69 @@
       return found ? found.name : state.model;
     }
 
+    function activeBrandName() {
+      if (state.suite.enabled && state.suite.appName.trim()) {
+        return state.suite.appName.trim();
+      }
+      return 'Kväll';
+    }
+
+    function applySuiteVisuals() {
+      const s = state.suite;
+      const isCustom = Boolean(s.enabled);
+      const root = document.documentElement;
+
+      document.body.classList.remove('theme-dark', 'theme-nord');
+      if (isCustom && s.theme === 'dark') {
+        document.body.classList.add('theme-dark');
+      } else if (isCustom && s.theme === 'nord') {
+        document.body.classList.add('theme-nord');
+      }
+
+      const accent = isCustom && s.accent ? s.accent : DEFAULT_SUITE.accent;
+      const accentHover = isCustom && s.accentHover ? s.accentHover : DEFAULT_SUITE.accentHover;
+      root.style.setProperty('--accent', accent);
+      root.style.setProperty('--accent-hover', accentHover);
+
+      const brand = activeBrandName();
+      document.title = brand;
+      dom.suiteActivePill.textContent = brand;
+      dom.suiteActivePill.classList.toggle('hidden', !isCustom);
+      dom.suiteCardBadge.classList.toggle('hidden', !isCustom);
+      dom.resetSuiteInlineBtn.classList.toggle('hidden', !isCustom);
+    }
+
+    function syncNotificationToggleUI() {
+      const enabled = Boolean(state.desktopNotifications) && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      dom.notifToggleBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
+      dom.notifToggleBtn.className = enabled
+        ? 'shrink-0 w-10 h-5 rounded-full bg-pine transition relative focus:outline-none'
+        : 'shrink-0 w-10 h-5 rounded-full bg-line transition relative focus:outline-none';
+      dom.notifToggleKnob.className = enabled
+        ? 'block w-4 h-4 rounded-full bg-paper shadow-sm transform translate-x-5 transition'
+        : 'block w-4 h-4 rounded-full bg-paper shadow-sm transform translate-x-0.5 transition';
+    }
+
+    function sendDesktopNotification(replyText) {
+      if (!state.desktopNotifications) return;
+      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+      try {
+        const cleanBody = replyText.replace(/[#*`>_]/g, '').replace(/\s+/g, ' ').trim();
+        const preview = cleanBody.length > 140 ? `${cleanBody.slice(0, 137)}…` : cleanBody;
+        const notif = new Notification(t().notifReplyTitle(activeBrandName()), {
+          body: preview
+        });
+        notif.onclick = () => {
+          window.focus();
+          notif.close();
+        };
+      } catch (_) {}
+    }
+
     function applyLanguage() {
       const tr = t();
+      const brand = activeBrandName();
+      const s = state.suite;
       document.documentElement.lang = state.lang;
 
       const isDe = state.lang === 'de';
@@ -804,8 +1203,8 @@
       dom.openSettingsBtn.title = tr.settingsTitle;
       dom.openSettingsBtn.setAttribute('aria-label', tr.settingsTitle);
 
-      dom.emptyTitle.textContent = tr.emptyTitle;
-      dom.emptyDesc.textContent = tr.emptyDesc;
+      dom.emptyTitle.textContent = (s.enabled && s.heading.trim()) ? s.heading.trim() : tr.emptyTitle;
+      dom.emptyDesc.textContent = (s.enabled && s.subtext.trim()) ? s.subtext.trim() : tr.emptyDesc;
       dom.noKeyText.textContent = tr.noKeyText;
       dom.noticeOpenBtn.textContent = tr.setKeyBtn;
 
@@ -814,7 +1213,7 @@
       dom.statCostLabel.textContent = tr.statCost;
       dom.statModelLabel.textContent = tr.statModel;
 
-      dom.promptInput.placeholder = tr.promptPlaceholder;
+      dom.promptInput.placeholder = tr.promptPlaceholder(brand);
       dom.sendBtn.textContent = tr.sendBtn;
       dom.shortcutHint.textContent = tr.shortcutHint;
       dom.headerSelect.setAttribute('aria-label', tr.modelSelectAria);
@@ -828,9 +1227,36 @@
       dom.customModelInput.placeholder = tr.customModelPlaceholder;
       dom.modalKeyLabel.textContent = tr.modalKey;
       dom.apiKeyInput.placeholder = tr.keyPlaceholder;
+      dom.notifTitle.textContent = tr.notifTitle;
+      dom.notifDesc.textContent = tr.notifDesc;
+      dom.suiteCardTitle.textContent = tr.suiteCardTitle;
+      dom.suiteCardBadge.textContent = tr.suiteCardBadge;
+      dom.suiteCardDesc.textContent = tr.suiteCardDesc;
+      dom.openSuiteBtn.textContent = tr.suiteOpenBtn;
+      dom.resetSuiteInlineBtn.textContent = tr.suiteResetInlineBtn;
       dom.deleteKeyBtn.textContent = tr.deleteKey;
       dom.cancelModalBtn.textContent = tr.cancel;
       dom.saveModalBtn.textContent = tr.save;
+
+      dom.suiteModalTitle.textContent = tr.suiteModalTitle;
+      dom.suiteModalSubtitle.textContent = tr.suiteModalSubtitle;
+      dom.suiteNameLabel.textContent = tr.suiteNameLabel;
+      dom.suiteAppName.placeholder = tr.suiteNamePlaceholder;
+      dom.suiteHeadingLabel.textContent = tr.suiteHeadingLabel;
+      dom.suiteHeading.placeholder = tr.suiteHeadingPlaceholder;
+      dom.suiteSubtextLabel.textContent = tr.suiteSubtextLabel;
+      dom.suiteSubtext.placeholder = tr.suiteSubtextPlaceholder;
+      dom.suitePersonaLabel.textContent = tr.suitePersonaLabel;
+      dom.suitePersona.placeholder = tr.suitePersonaPlaceholder;
+      dom.suiteThemeLabel.textContent = tr.suiteThemeLabel;
+      dom.suiteAccentLabel.textContent = tr.suiteAccentLabel;
+      dom.resetSuiteBtn.textContent = tr.suiteResetBtn;
+      dom.cancelSuiteBtn.textContent = tr.cancel;
+      dom.saveSuiteBtn.textContent = tr.suiteSaveBtn;
+      dom.suiteThemeBtns.forEach(btn => {
+        const th = btn.dataset.theme;
+        btn.textContent = th === 'dark' ? tr.suiteThemeDark : th === 'nord' ? tr.suiteThemeNord : tr.suiteThemePaper;
+      });
 
       if (state.busy) {
         dom.loadingLabel.textContent = tr.answering(currentModelName());
@@ -879,13 +1305,20 @@
     }
 
     function syncHeaderAndStatus() {
-      const keySet = hasKey();
+      const ownKeySet = (state.keys[state.provider] || '').replace(/[^\x20-\x7E]/g, '').trim().length > 0;
+      const demoActive = canUseDemoKey();
+      const keySet = ownKeySet || demoActive;
       dom.keyDot.classList.toggle('bg-pine', keySet);
       dom.keyDot.classList.toggle('bg-amber-600', !keySet);
       dom.noKeyNotice.classList.toggle('hidden', keySet);
 
       const provLabel = PROVIDERS[state.provider].label;
-      dom.statusMeta.textContent = `${provLabel} · ${currentModelName()}${keySet ? '' : ` · ${t().noKeyMeta}`}`;
+      const extraMeta = ownKeySet
+        ? ''
+        : demoActive
+          ? ` · ${t().demoRemainingMeta(demoRequestsLeft())}`
+          : ` · ${t().noKeyMeta}`;
+      dom.statusMeta.textContent = `${provLabel} · ${currentModelName()}${extraMeta}`;
 
       if (state.model === '__custom__' && state.customModel.trim()) {
         dom.headerCustomGroup.classList.remove('hidden');
@@ -928,7 +1361,7 @@
 
         const roleLabel = document.createElement('span');
         roleLabel.className = 'font-mono text-[11px] uppercase tracking-wider text-muted';
-        roleLabel.textContent = msg.role === 'user' ? tr.userLabel : (msg.modelLabel || 'Kväll');
+        roleLabel.textContent = msg.role === 'user' ? tr.userLabel : (msg.modelLabel || activeBrandName());
         header.appendChild(roleLabel);
 
         if (msg.role === 'assistant') {
@@ -984,7 +1417,8 @@
       const tr = t();
       const key = currentKey();
       const model = currentModelId();
-      const systemInstruction = tr.systemPrompt;
+      const customPersona = state.suite.enabled && state.suite.persona.trim() ? `\n\n${state.suite.persona.trim()}` : '';
+      const systemInstruction = `${tr.systemPrompt}${customPersona}`;
       if (!key) throw new Error(tr.missingKeyError);
 
       if (state.provider === 'openrouter') {
@@ -1110,9 +1544,14 @@
       const text = dom.promptInput.value.trim();
       if (!text) return;
 
+      const usingDemo = canUseDemoKey();
       if (!hasKey()) {
         openSettingsModal();
-        showToast(t().enterKeyToast);
+        showToast(
+          state.provider === 'openrouter' && demoRequestsLeft() === 0
+            ? t().demoLimitReachedToast
+            : t().enterKeyToast
+        );
         return;
       }
 
@@ -1131,6 +1570,9 @@
 
       try {
         const reply = await callProvider(state.messages);
+        if (usingDemo) {
+          state.demoRequestsUsed = Math.min(DEMO_LIMIT, (Number(state.demoRequestsUsed) || 0) + 1);
+        }
         const usedLabel = state.provider === 'openrouter' && state.resolvedOpenRouterModel
           ? state.resolvedOpenRouterModel
           : currentModelName();
@@ -1140,6 +1582,8 @@
           modelLabel: usedLabel
         });
         saveState();
+        syncHeaderAndStatus();
+        sendDesktopNotification(reply);
       } catch (err) {
         showToast(err?.message || t().requestFailed, 'error');
       } finally {
@@ -1183,6 +1627,8 @@
     function openSettingsModal() {
       dom.customModelInput.value = state.customModel || '';
       selectModalProvider(state.provider);
+      syncNotificationToggleUI();
+      applySuiteVisuals();
       dom.settingsModal.classList.remove('hidden');
       dom.settingsModal.classList.add('flex');
       setTimeout(() => dom.apiKeyInput.focus(), 30);
@@ -1192,6 +1638,55 @@
       dom.settingsModal.classList.add('hidden');
       dom.settingsModal.classList.remove('flex');
       dom.apiKeyInput.type = 'password';
+    }
+
+    function selectSuiteTheme(theme) {
+      dom.suiteThemeVal.value = theme;
+      dom.suiteThemeBtns.forEach(btn => {
+        const active = btn.dataset.theme === theme;
+        btn.className = active
+          ? 'suite-theme-btn py-1.5 px-2 rounded-[6px] border border-pine bg-pine text-paper text-xs font-medium transition'
+          : 'suite-theme-btn py-1.5 px-2 rounded-[6px] border border-line bg-paper hover:bg-surface text-ink text-xs font-medium transition';
+      });
+    }
+
+    function selectSuiteAccent(accent, hover) {
+      dom.suiteAccentVal.value = accent;
+      dom.suiteAccentHoverVal.value = hover;
+      dom.suiteAccentBtns.forEach(btn => {
+        const active = btn.dataset.accent.toLowerCase() === accent.toLowerCase();
+        btn.classList.toggle('border-ink', active);
+        btn.classList.toggle('border-transparent', !active);
+      });
+    }
+
+    function openSuiteModal() {
+      closeSettingsModal();
+      const s = state.suite;
+      dom.suiteAppName.value = s.appName || '';
+      dom.suiteHeading.value = s.heading || '';
+      dom.suiteSubtext.value = s.subtext || '';
+      dom.suitePersona.value = s.persona || '';
+      selectSuiteTheme(s.theme || 'paper');
+      selectSuiteAccent(s.accent || DEFAULT_SUITE.accent, s.accentHover || DEFAULT_SUITE.accentHover);
+      dom.suiteModal.classList.remove('hidden');
+      dom.suiteModal.classList.add('flex');
+      setTimeout(() => dom.suiteAppName.focus(), 30);
+    }
+
+    function closeSuiteModal() {
+      dom.suiteModal.classList.add('hidden');
+      dom.suiteModal.classList.remove('flex');
+    }
+
+    function resetToDefaultKvall() {
+      state.suite = { ...DEFAULT_SUITE };
+      saveState();
+      applySuiteVisuals();
+      applyLanguage();
+      syncHeaderAndStatus();
+      closeSuiteModal();
+      showToast(t().suiteResetToast);
     }
 
     function setLanguage(lang) {
@@ -1279,6 +1774,85 @@
       showToast(t().keyDeletedToast(PROVIDERS[prov].label));
     });
 
+    dom.notifToggleBtn.addEventListener('click', async () => {
+      const tr = t();
+      if (typeof Notification === 'undefined') {
+        showToast(tr.notifUnsupportedToast, 'error');
+        return;
+      }
+      if (state.desktopNotifications && Notification.permission === 'granted') {
+        state.desktopNotifications = false;
+        saveState();
+        syncNotificationToggleUI();
+        showToast(tr.notifDisabledToast);
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        state.desktopNotifications = true;
+        saveState();
+        syncNotificationToggleUI();
+        showToast(tr.notifEnabledToast);
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        state.desktopNotifications = false;
+        saveState();
+        syncNotificationToggleUI();
+        showToast(tr.notifDeniedToast, 'error');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        state.desktopNotifications = true;
+        saveState();
+        syncNotificationToggleUI();
+        showToast(tr.notifEnabledToast);
+      } else {
+        state.desktopNotifications = false;
+        saveState();
+        syncNotificationToggleUI();
+        showToast(tr.notifDeniedToast, 'error');
+      }
+    });
+
+    dom.openSuiteBtn.addEventListener('click', openSuiteModal);
+    dom.closeSuiteBtn.addEventListener('click', closeSuiteModal);
+    dom.cancelSuiteBtn.addEventListener('click', closeSuiteModal);
+    dom.resetSuiteBtn.addEventListener('click', resetToDefaultKvall);
+    dom.resetSuiteInlineBtn.addEventListener('click', resetToDefaultKvall);
+
+    dom.suiteModal.addEventListener('click', e => {
+      if (e.target === dom.suiteModal) closeSuiteModal();
+    });
+
+    dom.suiteThemeBtns.forEach(btn => {
+      btn.addEventListener('click', () => selectSuiteTheme(btn.dataset.theme));
+    });
+
+    dom.suiteAccentBtns.forEach(btn => {
+      btn.addEventListener('click', () => selectSuiteAccent(btn.dataset.accent, btn.dataset.hover));
+    });
+
+    dom.suiteForm.addEventListener('submit', e => {
+      e.preventDefault();
+      state.suite = {
+        enabled: true,
+        appName: dom.suiteAppName.value.trim(),
+        heading: dom.suiteHeading.value.trim(),
+        subtext: dom.suiteSubtext.value.trim(),
+        persona: dom.suitePersona.value.trim(),
+        theme: dom.suiteThemeVal.value || 'paper',
+        accent: dom.suiteAccentVal.value || DEFAULT_SUITE.accent,
+        accentHover: dom.suiteAccentHoverVal.value || DEFAULT_SUITE.accentHover
+      };
+      saveState();
+      applySuiteVisuals();
+      applyLanguage();
+      syncHeaderAndStatus();
+      closeSuiteModal();
+      showToast(t().suiteSavedToast);
+    });
+
     dom.settingsForm.addEventListener('submit', e => {
       e.preventDefault();
       const prov = dom.providerValue.value;
@@ -1322,7 +1896,9 @@
           saveState();
         }
       }
+      applySuiteVisuals();
       applyLanguage();
+      syncNotificationToggleUI();
       syncHeaderAndStatus();
       renderMessages();
       if (state.provider === 'openrouter' && hasKey()) {
