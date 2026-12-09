@@ -1,963 +1,816 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="h-full antialiased">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Kväll" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FBFBF9" />
   <title>Kväll</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23F4F3EF' stroke='%23E6E4DF' stroke-width='2'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='38' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23F4F3EF'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='108' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
             serif: ['Newsreader', 'Georgia', 'serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-          colors: {
-            paper: '#FBFBF9',
-            surface: '#F4F3EF',
-            line: '#E6E4DF',
-            ink: '#18181B',
-            muted: '#71717A',
-            pine: '#1E3A2F',
-            pineHover: '#162C23',
+            mono: ['JetBrains Mono', 'monospace']
           }
         }
       }
     };
   </script>
+
+  <!-- Marked & Highlight.js -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
   <style>
-    html, body {
-      background-color: #FBFBF9;
-      color: #18181B;
-      -webkit-font-smoothing: antialiased;
+    :root {
+      --bg-main: #FBFBF9;
+      --bg-card: #F4F3EF;
+      --border-subtle: #E6E4DF;
+      --text-main: #181817;
+      --text-muted: #6E6D68;
+      --accent: #1E3A2F;
+      --accent-soft: #E9EFEA;
     }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Prevent iOS Safari zoom on input focus */
+    input, textarea, select {
+      font-size: 16px !important;
+      touch-action: manipulation;
+    }
+
+    @media (min-width: 640px) {
+      #prompt-input {
+        font-size: 15px !important;
+      }
+      select.compact-select {
+        font-size: 12px !important;
+      }
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
+    }
+
+    /* Subtle Scrollbars */
     ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: #D4D1C9;
-      border-radius: 3px;
+      background: rgba(110, 109, 104, 0.25);
+      border-radius: 9999px;
     }
-    .prose-doc p {
-      margin-bottom: 0.8rem;
-      line-height: 1.68;
-      color: #18181B;
+
+    /* Markdown Typography */
+    .prose-kvall p {
+      margin-bottom: 0.75rem;
+      line-height: 1.65;
     }
-    .prose-doc p:last-child {
+    .prose-kvall p:last-child {
       margin-bottom: 0;
     }
-    .prose-doc ul, .prose-doc ol {
+    .prose-kvall ul, .prose-kvall ol {
       margin: 0.5rem 0 0.85rem 1.25rem;
-      color: #18181B;
     }
-    .prose-doc ul { list-style-type: disc; }
-    .prose-doc ol { list-style-type: decimal; }
-    .prose-doc li {
+    .prose-kvall ul {
+      list-style-type: disc;
+    }
+    .prose-kvall ol {
+      list-style-type: decimal;
+    }
+    .prose-kvall li {
       margin-bottom: 0.3rem;
       line-height: 1.6;
     }
-    .prose-doc h1, .prose-doc h2, .prose-doc h3 {
-      font-weight: 600;
-      color: #18181B;
-      margin: 1.1rem 0 0.4rem;
-      letter-spacing: -0.015em;
-    }
-    .prose-doc h1 { font-size: 1.15rem; }
-    .prose-doc h2 { font-size: 1.05rem; }
-    .prose-doc h3 { font-size: 0.96rem; }
-    .prose-doc code:not(pre code) {
-      background: #F4F3EF;
-      color: #1E3A2F;
-      padding: 0.1rem 0.35rem;
-      border-radius: 4px;
-      border: 1px solid #E6E4DF;
+    .prose-kvall code:not(pre code) {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 0.12rem 0.35rem;
+      border-radius: 0.375rem;
+      font-size: 0.86em;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.84em;
     }
-    .prose-doc pre {
-      background: #18181B;
-      color: #FBFBF9;
-      padding: 0.9rem 1rem;
-      border-radius: 6px;
-      border: 1px solid #27272A;
+    .prose-kvall pre {
+      background: #F6F6F3;
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.75rem;
+      padding: 0.85rem 1rem;
       overflow-x: auto;
-      margin: 0.8rem 0;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
-      line-height: 1.55;
+      margin: 0.75rem 0;
       position: relative;
     }
-    .prose-doc blockquote {
-      border-left: 2px solid #1E3A2F;
+    .prose-kvall pre code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+    .prose-kvall h1, .prose-kvall h2, .prose-kvall h3 {
+      font-weight: 600;
+      margin-top: 1rem;
+      margin-bottom: 0.45rem;
+    }
+    .prose-kvall blockquote {
+      border-left: 2px solid var(--border-subtle);
       padding-left: 0.85rem;
-      color: #71717A;
-      margin: 0.7rem 0;
+      color: var(--text-muted);
+      margin: 0.65rem 0;
     }
-    .prose-doc a {
-      color: #1E3A2F;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 0.25; }
-      50% { opacity: 1; }
-    }
-    .dot-a { animation: pulseDot 1.1s infinite ease-in-out 0s; }
-    .dot-b { animation: pulseDot 1.1s infinite ease-in-out 0.2s; }
-    .dot-c { animation: pulseDot 1.1s infinite ease-in-out 0.4s; }
-    :root {
-      --accent: #1E3A2F;
-      --accent-hover: #162C23;
-      --paper: #FBFBF9;
-      --surface: #F4F3EF;
-      --line: #E6E4DF;
-      --ink: #18181B;
-      --muted: #71717A;
-    }
-    body.theme-dark {
-      --paper: #121214;
-      --surface: #1B1B1F;
-      --line: #2B2B31;
-      --ink: #F4F4F5;
-      --muted: #A1A1AA;
-    }
-    body.theme-nord {
-      --paper: #F4F6F9;
-      --surface: #E9EEF4;
-      --line: #D5DEE8;
-      --ink: #16202A;
-      --muted: #5C6B7A;
-    }
-    .bg-paper { background-color: var(--paper) !important; }
-    .bg-surface { background-color: var(--surface) !important; }
-    .bg-surface\/80 { background-color: color-mix(in srgb, var(--surface) 80%, transparent) !important; }
-    .bg-surface\/70 { background-color: color-mix(in srgb, var(--surface) 70%, transparent) !important; }
-    .bg-paper\/95 { background-color: color-mix(in srgb, var(--paper) 95%, transparent) !important; }
-    .border-line { border-color: var(--line) !important; }
-    .border-line\/70 { border-color: color-mix(in srgb, var(--line) 70%, transparent) !important; }
-    .text-ink { color: var(--ink) !important; }
-    .text-muted { color: var(--muted) !important; }
-    .bg-pine { background-color: var(--accent) !important; }
-    .hover\:bg-pineHover:hover { background-color: var(--accent-hover) !important; }
-    .border-pine { border-color: var(--accent) !important; }
-    .focus\:border-pine:focus { border-color: var(--accent) !important; }
-    .focus-within\:border-pine:focus-within { border-color: var(--accent) !important; }
-    .text-pine { color: var(--accent) !important; }
-    .prose-doc p, .prose-doc ul, .prose-doc ol, .prose-doc h1, .prose-doc h2, .prose-doc h3 { color: var(--ink); }
-    .prose-doc code:not(pre code) {
-      background: var(--surface);
-      color: var(--accent);
-      border-color: var(--line);
-    }
-    .prose-doc blockquote { border-left-color: var(--accent); color: var(--muted); }
-    .prose-doc a { color: var(--accent); }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-paper text-ink">
-  <div id="toast-box" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+<body class="h-full flex flex-col overflow-hidden selection:bg-[#1E3A2F]/15">
 
-  <div class="fixed top-4 right-4 z-30 flex items-center gap-1.5">
-    <span id="suite-active-pill" class="hidden px-2 py-1 rounded-[6px] bg-surface border border-line text-[11px] font-mono text-pine font-medium">
-      Suite
-    </span>
-    <div class="inline-flex items-center rounded-[6px] bg-paper/95 border border-line p-0.5 text-[11px] font-mono" role="group" aria-label="Sprache wählen">
-      <button
-        id="lang-de-btn"
-        type="button"
-        class="px-2 py-1 rounded-[4px] bg-pine text-paper font-medium transition"
-      >
-        DE
-      </button>
-      <button
-        id="lang-en-btn"
-        type="button"
-        class="px-2 py-1 rounded-[4px] text-muted hover:text-ink font-medium transition"
-      >
-        EN
-      </button>
-    </div>
-
-    <button
-      id="new-chat-btn"
-      type="button"
-      class="px-2.5 py-1.5 rounded-[6px] bg-paper/95 hover:bg-surface text-ink text-xs font-medium border border-line transition flex items-center gap-1.5"
-      title="Neuer Chat"
-      aria-label="Neuer Chat"
-    >
-      <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-      <span id="new-chat-label" class="hidden sm:inline">Neuer Chat</span>
-    </button>
-
-    <button
-      id="open-settings-btn"
-      type="button"
-      class="p-1.5 rounded-[6px] bg-paper/95 hover:bg-surface text-ink border border-line transition flex items-center justify-center relative"
-      title="Einstellungen & API-Key"
-      aria-label="Einstellungen und API-Key öffnen"
-    >
-      <svg class="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-      </svg>
-      <span id="key-dot" class="w-1.5 h-1.5 rounded-full bg-amber-600 absolute -top-0.5 -right-0.5"></span>
-    </button>
-  </div>
-
-  <main id="scroll-area" class="flex-1 overflow-y-auto px-4 sm:px-6 py-8">
-    <div class="max-w-3xl mx-auto flex flex-col">
-      <section id="empty-state" class="py-16 sm:py-24">
-        <p id="status-meta" class="font-mono text-[11px] uppercase tracking-wider text-muted mb-2">
-          Bereit
-        </p>
-        <h1 id="empty-title" class="font-serif text-3xl sm:text-4xl text-ink tracking-tight mb-2">
-          Neuer Eintrag
-        </h1>
-        <p id="empty-desc" class="text-sm text-muted max-w-md leading-relaxed">
-          Modell wählen, Frage stellen und direkt im Dokumentverlauf arbeiten.
-        </p>
-
-        <div id="no-key-notice" class="hidden mt-6 p-3.5 rounded-[6px] bg-surface border border-line flex items-center justify-between gap-3 max-w-md">
-          <span id="no-key-text" class="text-xs text-ink">Noch kein API-Key für dieses Modell hinterlegt.</span>
-          <button
-            id="notice-open-btn"
-            type="button"
-            class="shrink-0 px-3 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover text-paper text-xs font-medium transition"
-          >
-            Key setzen
-          </button>
+  <!-- Top Navigation Header -->
+  <header class="w-full border-b border-[var(--border-subtle)] bg-[var(--bg-main)]/90 backdrop-blur-md z-20 safe-top">
+    <div class="max-w-3xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="brand-badge" class="w-8 h-8 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+          <span class="font-serif italic text-lg" style="color: var(--accent);">K</span>
         </div>
-      </section>
-
-      <div id="messages-container" class="flex flex-col divide-y divide-line"></div>
-
-      <div id="loading-row" class="hidden py-5 border-t border-line">
-        <div id="loading-label" class="font-mono text-[11px] text-muted mb-1.5">Antwortet …</div>
-        <div class="flex items-center gap-1 text-pine">
-          <span class="w-1.5 h-1.5 rounded-full bg-current dot-a"></span>
-          <span class="w-1.5 h-1.5 rounded-full bg-current dot-b"></span>
-          <span class="w-1.5 h-1.5 rounded-full bg-current dot-c"></span>
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="brand-name" class="font-serif italic text-xl tracking-tight truncate">Kväll</span>
+          <span id="suite-pill" class="hidden text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">Suite</span>
         </div>
       </div>
 
-      <div id="openrouter-stats" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div class="px-3 py-2 rounded-[8px] bg-surface/80 border border-line">
-          <div id="stat-tokens-label" class="font-mono text-[10px] uppercase tracking-wider text-muted">Tokens</div>
-          <div id="stat-tokens" class="font-mono text-xs sm:text-sm font-medium text-ink mt-0.5 tabular-nums">0</div>
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Language Toggle -->
+        <div class="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0.5" role="group" aria-label="Language">
+          <button type="button" id="lang-de" class="px-2 py-1 text-xs font-medium rounded-lg transition">DE</button>
+          <button type="button" id="lang-en" class="px-2 py-1 text-xs font-medium rounded-lg transition">EN</button>
         </div>
-        <div class="px-3 py-2 rounded-[8px] bg-surface/80 border border-line">
-          <div id="stat-requests-label" class="font-mono text-[10px] uppercase tracking-wider text-muted">Anfragen</div>
-          <div id="stat-requests" class="font-mono text-xs sm:text-sm font-medium text-ink mt-0.5 tabular-nums">0</div>
-        </div>
-        <div class="px-3 py-2 rounded-[8px] bg-surface/80 border border-line">
-          <div id="stat-cost-label" class="font-mono text-[10px] uppercase tracking-wider text-muted">Ausgaben</div>
-          <div id="stat-cost" class="font-mono text-xs sm:text-sm font-medium text-ink mt-0.5 tabular-nums">$0.0000</div>
-        </div>
-        <div class="px-3 py-2 rounded-[8px] bg-surface/80 border border-line min-w-0">
-          <div id="stat-model-label" class="font-mono text-[10px] uppercase tracking-wider text-muted">Modell</div>
-          <div id="stat-model" class="font-mono text-xs sm:text-sm font-medium text-ink mt-0.5 truncate" title="openrouter/free">openrouter/free</div>
-        </div>
-      </div>
 
-      <form id="composer-form" class="mt-2.5 rounded-[8px] border border-line bg-surface/70 focus-within:border-pine focus-within:bg-paper transition p-3">
-        <textarea
-          id="prompt-input"
-          rows="1"
-          placeholder="Nachricht an Kväll schreiben …"
-          class="w-full bg-transparent text-ink text-sm sm:text-[15px] placeholder:text-muted resize-none focus:outline-none leading-relaxed max-h-44"
-        ></textarea>
-        <div class="mt-2 pt-2 border-t border-line/70 flex items-center justify-end">
-          <button
-            id="send-btn"
-            type="submit"
-            class="px-3.5 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover disabled:opacity-50 text-paper text-xs font-medium transition"
-          >
-            Senden
-          </button>
-        </div>
-      </form>
-
-      <div class="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted font-mono">
-        <span id="shortcut-hint">Enter zum Senden · Shift+Enter für Zeilenumbruch</span>
-        <div class="relative flex items-center min-w-0">
-          <label for="header-model-select" class="sr-only">Modell wählen</label>
-          <select
-            id="header-model-select"
-            class="appearance-none bg-transparent hover:text-ink text-muted text-[11px] font-mono pr-4 py-0.5 rounded-[4px] focus:outline-none focus:text-ink transition cursor-pointer max-w-[170px] sm:max-w-[230px] truncate text-right"
-          >
-            <optgroup label="OpenRouter">
-              <option value="openrouter:openrouter/free">OpenRouter Free</option>
-              <option value="openrouter:openrouter/auto">OpenRouter Auto</option>
-              <option value="openrouter:anthropic/claude-3.5-sonnet">Claude 3.5 Sonnet</option>
-              <option value="openrouter:openai/gpt-4o">GPT-4o</option>
-              <option value="openrouter:google/gemini-2.5-flash">Gemini 2.5 Flash</option>
-              <option value="openrouter:meta-llama/llama-3.3-70b-instruct">Llama 3.3 70B Instruct</option>
-              <option value="openrouter:deepseek/deepseek-r1">DeepSeek R1</option>
-            </optgroup>
-            <optgroup label="Google Gemini">
-              <option value="gemini:gemini-2.5-flash">Gemini 2.5 Flash</option>
-              <option value="gemini:gemini-2.5-pro">Gemini 2.5 Pro</option>
-            </optgroup>
-            <optgroup label="OpenAI">
-              <option value="openai:gpt-4o-mini">GPT-4o Mini</option>
-              <option value="openai:gpt-4o">GPT-4o</option>
-            </optgroup>
-            <optgroup label="Anthropic">
-              <option value="anthropic:claude-3-5-sonnet-latest">Claude 3.5 Sonnet</option>
-              <option value="anthropic:claude-3-5-haiku-latest">Claude 3.5 Haiku</option>
-            </optgroup>
-            <optgroup label="Eigenes Modell" id="header-custom-group" class="hidden">
-              <option value="custom" id="header-custom-opt">Eigenes Modell</option>
-            </optgroup>
-          </select>
-          <svg class="w-3 h-3 text-muted pointer-events-none absolute right-0" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+        <!-- New Chat Button -->
+        <button type="button" id="new-chat-btn" class="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/80 hover:bg-[var(--bg-card)] transition flex items-center gap-1.5" title="Neuer Chat">
+          <svg class="w-3.5 h-3.5 text-[var(--text-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
+          <span id="label-new-chat" class="hidden sm:inline">Neu</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button type="button" id="settings-btn" class="px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[var(--border-subtle)] bg-white/80 hover:bg-[var(--bg-card)] transition flex items-center gap-1.5">
+          <span id="key-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="label-settings">Einstellungen</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Chat Scroll Area -->
+  <main id="chat-scroll" class="flex-1 overflow-y-auto px-4">
+    <div class="max-w-3xl mx-auto py-6 sm:py-10 flex flex-col min-h-full">
+
+      <!-- Empty State Greeting -->
+      <div id="empty-state" class="my-auto py-6 text-center space-y-5">
+        <div class="space-y-2">
+          <h1 id="greeting-title" class="font-serif italic text-3xl sm:text-4xl tracking-tight text-[var(--text-main)]">
+            Guten Abend.
+          </h1>
+          <p id="greeting-subtitle" class="text-sm sm:text-base text-[var(--text-muted)] max-w-md mx-auto">
+            Ruhige, fokussierte KI-Gespräche – direkt über deinen eigenen API-Schlüssel.
+          </p>
         </div>
+
+        <!-- Subtle Mobile-Only Web-App Hint Tile -->
+        <div id="webapp-hint-tile" class="sm:hidden max-w-sm mx-auto pt-1">
+          <button type="button" id="open-webapp-tutorial-btn" class="w-full text-left px-3.5 py-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-7 h-7 rounded-xl bg-white border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--accent)]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div id="webapp-hint-title" class="text-xs font-medium text-[var(--text-main)] truncate">Als Web-App auf dem Homescreen nutzen</div>
+                <div id="webapp-hint-sub" class="text-[11px] text-[var(--text-muted)] truncate">Vollbild & Mitteilungen aktivieren · Anleitung</div>
+              </div>
+            </div>
+            <svg class="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages List -->
+      <div id="messages-list" class="space-y-6 hidden"></div>
+
+      <!-- Loading Indicator -->
+      <div id="loading-row" class="hidden mt-6 flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+        <span class="inline-flex gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" style="animation-delay: 0ms;"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" style="animation-delay: 150ms;"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] animate-bounce" style="animation-delay: 300ms;"></span>
+        </span>
+        <span id="loading-text">Kväll denkt nach …</span>
       </div>
     </div>
   </main>
 
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/25" role="dialog" aria-modal="true">
-    <div class="bg-paper w-full max-w-lg rounded-[8px] border border-line shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-line flex items-center justify-between">
-        <div>
-          <h2 id="modal-title" class="font-serif text-2xl text-ink leading-tight">API-Key & Modell</h2>
-          <p id="modal-subtitle" class="text-xs text-muted mt-0.5">Wird lokal in diesem Browser gespeichert.</p>
+  <!-- Composer & OpenRouter 4-Tile Telemetry Bar -->
+  <footer class="w-full bg-[var(--bg-main)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] px-4 pt-3 safe-bottom z-20">
+    <div class="max-w-3xl mx-auto space-y-2.5">
+
+      <!-- 4 Unobtrusive Rounded Tiles for OpenRouter -->
+      <div id="openrouter-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/75 flex flex-col justify-between">
+          <span id="stat-label-tokens" class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Tokens</span>
+          <span id="stat-val-tokens" class="text-xs font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">0</span>
         </div>
-        <button id="close-modal-btn" type="button" class="p-1.5 rounded-[6px] text-muted hover:text-ink hover:bg-surface transition" aria-label="Schließen">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <div class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/75 flex flex-col justify-between">
+          <span id="stat-label-requests" class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Anfragen</span>
+          <span id="stat-val-requests" class="text-xs font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">0</span>
+        </div>
+        <div class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/75 flex flex-col justify-between">
+          <span id="stat-label-cost" class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Ausgaben</span>
+          <span id="stat-val-cost" class="text-xs font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">$0.0000</span>
+        </div>
+        <div class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/75 flex flex-col justify-between">
+          <span id="stat-label-model" class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Modell</span>
+          <span id="stat-val-model" class="text-xs font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">openrouter/auto</span>
+        </div>
       </div>
 
-      <form id="settings-form" class="p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto">
-        <div>
-          <label id="modal-provider-label" class="block text-xs font-medium text-ink mb-1.5">Anbieter</label>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="provider-buttons">
-            <button type="button" data-provider="openrouter" class="prov-btn py-2 px-2.5 rounded-[6px] border text-xs font-medium transition">OpenRouter</button>
-            <button type="button" data-provider="gemini" class="prov-btn py-2 px-2.5 rounded-[6px] border text-xs font-medium transition">Gemini</button>
-            <button type="button" data-provider="openai" class="prov-btn py-2 px-2.5 rounded-[6px] border text-xs font-medium transition">OpenAI</button>
-            <button type="button" data-provider="anthropic" class="prov-btn py-2 px-2.5 rounded-[6px] border text-xs font-medium transition">Anthropic</button>
-          </div>
-          <input type="hidden" id="provider-value" value="openrouter" />
-        </div>
+      <!-- Error Banner -->
+      <div id="error-banner" class="hidden px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center justify-between gap-2">
+        <span id="error-banner-text" class="break-words"></span>
+        <button type="button" id="error-close-btn" class="text-red-600 hover:text-red-900 font-medium shrink-0">✕</button>
+      </div>
 
-        <div>
-          <label id="modal-model-label" for="modal-model-select" class="block text-xs font-medium text-ink mb-1.5">Modell</label>
-          <select
-            id="modal-model-select"
-            class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
-          ></select>
-          <div id="custom-model-box" class="hidden mt-2">
-            <label id="custom-model-label" for="custom-model-input" class="block text-[11px] text-muted mb-1">Eigene Modell-ID</label>
-            <input
-              id="custom-model-input"
-              type="text"
-              placeholder="z. B. openrouter/free oder mistralai/mistral-small"
-              class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine font-mono"
-            />
-          </div>
-        </div>
+      <!-- Input Box -->
+      <form id="composer-form" class="rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm focus-within:border-[var(--accent)] transition p-2 flex flex-col gap-1.5">
+        <textarea
+          id="prompt-input"
+          rows="1"
+          placeholder="Nachricht an Kväll schreiben …"
+          class="w-full resize-none bg-transparent px-2 py-1 text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none max-h-40"
+        ></textarea>
 
-        <div>
-          <label id="modal-key-label" for="api-key-input" class="block text-xs font-medium text-ink mb-1.5">API-Key</label>
-          <div class="relative">
-            <input
-              id="api-key-input"
-              type="password"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="API-Key eingeben …"
-              class="w-full bg-paper text-ink text-xs sm:text-sm pl-3 pr-10 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine font-mono"
-            />
-            <button
-              id="toggle-key-btn"
-              type="button"
-              class="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-ink"
-              aria-label="Key ein- oder ausblenden"
-            >
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </button>
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]/60">
+          <!-- Model Quick Selector -->
+          <div class="flex items-center gap-1.5 min-w-0">
+            <select id="header-model-select" class="compact-select bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl px-2.5 py-1.5 text-xs text-[var(--text-main)] focus:outline-none truncate max-w-[210px] sm:max-w-[270px]"></select>
           </div>
-        </div>
 
-        <div class="p-3 rounded-[6px] bg-surface/80 border border-line flex items-center justify-between gap-3">
-          <div>
-            <div id="notif-title" class="text-xs font-medium text-ink">Desktop-Benachrichtigungen</div>
-            <div id="notif-desc" class="text-[11px] text-muted mt-0.5">Benachrichtigt dich auf dem Desktop, sobald eine KI-Antwort fertig ist.</div>
-          </div>
+          <!-- Send Button -->
           <button
-            id="notif-toggle-btn"
-            type="button"
-            role="switch"
-            aria-checked="false"
-            class="shrink-0 w-10 h-5 rounded-full bg-line transition relative focus:outline-none"
+            type="submit"
+            id="send-btn"
+            class="px-3.5 py-1.5 rounded-xl text-white text-xs font-medium transition flex items-center gap-1.5 shrink-0 disabled:opacity-40"
+            style="background-color: var(--accent);"
           >
-            <span id="notif-toggle-knob" class="block w-4 h-4 rounded-full bg-paper shadow-sm transform translate-x-0.5 transition"></span>
+            <span id="label-send">Senden</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
           </button>
-        </div>
-
-        <div class="p-3 rounded-[6px] bg-surface/80 border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div>
-            <div class="flex items-center gap-1.5">
-              <span id="suite-card-title" class="text-xs font-medium text-ink">Kväll Suite</span>
-              <span id="suite-card-badge" class="hidden px-1.5 py-0.5 rounded bg-pine text-paper font-mono text-[10px]">Aktiv</span>
-            </div>
-            <div id="suite-card-desc" class="text-[11px] text-muted mt-0.5">Eigene Version mit eigenem Namen, System-Prompt & Design bauen.</div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              id="reset-suite-inline-btn"
-              type="button"
-              class="hidden px-2.5 py-1.5 rounded-[6px] border border-line bg-paper hover:bg-surface text-[11px] font-medium text-muted hover:text-ink transition"
-            >
-              Standard
-            </button>
-            <button
-              id="open-suite-btn"
-              type="button"
-              class="px-3 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover text-paper text-xs font-medium transition"
-            >
-              Suite öffnen
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-line flex items-center justify-between gap-2">
-          <button
-            id="delete-key-btn"
-            type="button"
-            class="px-2.5 py-1.5 rounded-[6px] text-xs font-medium text-red-700 hover:bg-red-50 transition"
-          >
-            Key löschen
-          </button>
-          <div class="flex items-center gap-2">
-            <button
-              id="cancel-modal-btn"
-              type="button"
-              class="px-3 py-1.5 rounded-[6px] text-xs font-medium text-muted hover:text-ink hover:bg-surface transition"
-            >
-              Abbrechen
-            </button>
-            <button
-              id="save-modal-btn"
-              type="submit"
-              class="px-4 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover text-paper text-xs font-medium transition"
-            >
-              Speichern
-            </button>
-          </div>
         </div>
       </form>
     </div>
+  </footer>
+
+  <!-- Fullscreen Mandatory API-Key Onboarding Overlay (shown automatically when no API key is saved) -->
+  <div id="onboarding-overlay" class="hidden fixed inset-0 z-50 bg-[var(--bg-main)] flex flex-col justify-between overflow-y-auto p-5 sm:p-8 safe-top safe-bottom">
+    <div class="max-w-md w-full mx-auto my-auto space-y-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center">
+          <span class="font-serif italic text-2xl" style="color: var(--accent);">K</span>
+        </div>
+        <div>
+          <h2 id="onb-title" class="font-serif italic text-2xl text-[var(--text-main)]">Willkommen bei Kväll</h2>
+          <p id="onb-subtitle" class="text-xs text-[var(--text-muted)]">Hinterlege deinen API-Key, um direkt zu starten.</p>
+        </div>
+      </div>
+
+      <div class="p-5 rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm space-y-4">
+        <div>
+          <label id="onb-provider-label" class="block text-xs font-medium text-[var(--text-muted)] mb-1.5">KI-Anbieter</label>
+          <select id="onb-provider-select" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2.5 text-sm focus:outline-none">
+            <option value="openrouter">OpenRouter (Empfohlen · Viele Modelle)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic Claude</option>
+          </select>
+        </div>
+
+        <div>
+          <label id="onb-key-label" class="block text-xs font-medium text-[var(--text-muted)] mb-1.5">API-Schlüssel</label>
+          <input
+            type="password"
+            id="onb-key-input"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="sk-or-v1-..."
+            class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-main)] px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-[var(--accent)]"
+          />
+          <p id="onb-key-hint" class="text-[11px] text-[var(--text-muted)] mt-1.5">
+            Dein Key wird lokal auf deinem Gerät gespeichert und niemals an Dritte übertragen.
+          </p>
+        </div>
+
+        <p id="onb-error" class="hidden text-xs text-red-600"></p>
+
+        <button
+          type="button"
+          id="onb-save-btn"
+          class="w-full py-3 rounded-xl text-white text-sm font-medium transition shadow-sm"
+          style="background-color: var(--accent);"
+        >
+          API-Key speichern & starten
+        </button>
+      </div>
+    </div>
   </div>
 
-  <div id="suite-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/30" role="dialog" aria-modal="true">
-    <div class="bg-paper w-full max-w-xl rounded-[8px] border border-line shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-line flex items-center justify-between">
-        <div>
-          <h2 id="suite-modal-title" class="font-serif text-2xl text-ink leading-tight">Kväll Suite</h2>
-          <p id="suite-modal-subtitle" class="text-xs text-muted mt-0.5">Baue deine eigene Kväll-Version – wird dauerhaft lokal auf deinem PC gespeichert.</p>
+  <!-- Settings & Kväll Suite Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-[var(--bg-main)] border border-[var(--border-subtle)] rounded-t-3xl sm:rounded-3xl shadow-xl max-h-[92dvh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 id="modal-title" class="font-serif italic text-xl">Einstellungen</h3>
         </div>
-        <button id="close-suite-btn" type="button" class="p-1.5 rounded-[6px] text-muted hover:text-ink hover:bg-surface transition" aria-label="Schließen">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+        <button type="button" id="close-settings-btn" class="w-8 h-8 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-sm hover:bg-[var(--bg-card)]">✕</button>
+      </div>
+
+      <!-- Tab Switcher (API & Mitteilungen / Kväll Suite) -->
+      <div class="px-5 pt-3 flex gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/50">
+        <button type="button" id="tab-general-btn" class="pb-2.5 px-1 text-xs font-medium border-b-2 border-[var(--accent)] text-[var(--text-main)]">
+          API & Mitteilungen
+        </button>
+        <button type="button" id="tab-suite-btn" class="pb-2.5 px-1 text-xs font-medium border-b-2 border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]">
+          Kväll Suite
         </button>
       </div>
 
-      <form id="suite-form" class="p-5 flex flex-col gap-4 max-h-[82vh] overflow-y-auto">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- TAB 1: General / API Keys / Notifications -->
+        <div id="panel-general" class="space-y-4">
           <div>
-            <label id="suite-name-label" for="suite-app-name" class="block text-xs font-medium text-ink mb-1">Eigener Name</label>
-            <input
-              id="suite-app-name"
-              type="text"
-              placeholder="z. B. Studio KI, Code-Kväll …"
-              class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
-            />
-          </div>
-          <div>
-            <label id="suite-heading-label" for="suite-heading" class="block text-xs font-medium text-ink mb-1">Start-Überschrift</label>
-            <input
-              id="suite-heading"
-              type="text"
-              placeholder="z. B. Woran arbeiten wir heute?"
-              class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label id="suite-subtext-label" for="suite-subtext" class="block text-xs font-medium text-ink mb-1">Beschreibung unter der Überschrift</label>
-          <input
-            id="suite-subtext"
-            type="text"
-            placeholder="z. B. Mein persönlicher Schreib- und Analyse-Assistent."
-            class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine"
-          />
-        </div>
-
-        <div>
-          <label id="suite-persona-label" for="suite-persona" class="block text-xs font-medium text-ink mb-1">Eigene System-Anweisung (Verhalten & Rolle der KI)</label>
-          <textarea
-            id="suite-persona"
-            rows="3"
-            placeholder="z. B. Du bist ein präziser Senior-Entwickler. Antworte kurz, strukturiert und mit sauberen Beispielen."
-            class="w-full bg-paper text-ink text-xs sm:text-sm px-3 py-2 rounded-[6px] border border-line focus:outline-none focus:border-pine leading-relaxed"
-          ></textarea>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label id="suite-theme-label" class="block text-xs font-medium text-ink mb-1.5">Hintergrund-Stil</label>
-            <div class="grid grid-cols-3 gap-1.5" id="suite-theme-btns">
-              <button type="button" data-theme="paper" class="suite-theme-btn py-1.5 px-2 rounded-[6px] border text-xs font-medium transition">Papier</button>
-              <button type="button" data-theme="nord" class="suite-theme-btn py-1.5 px-2 rounded-[6px] border text-xs font-medium transition">Nord</button>
-              <button type="button" data-theme="dark" class="suite-theme-btn py-1.5 px-2 rounded-[6px] border text-xs font-medium transition">Nacht</button>
+            <label id="lbl-provider" class="block text-xs font-medium text-[var(--text-muted)] mb-1.5">Anbieter wählen</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="provider-pills">
+              <button type="button" data-provider="openrouter" class="provider-pill px-2.5 py-2 rounded-xl border text-xs font-medium transition">OpenRouter</button>
+              <button type="button" data-provider="gemini" class="provider-pill px-2.5 py-2 rounded-xl border text-xs font-medium transition">Gemini</button>
+              <button type="button" data-provider="openai" class="provider-pill px-2.5 py-2 rounded-xl border text-xs font-medium transition">OpenAI</button>
+              <button type="button" data-provider="anthropic" class="provider-pill px-2.5 py-2 rounded-xl border text-xs font-medium transition">Anthropic</button>
             </div>
-            <input type="hidden" id="suite-theme-val" value="paper" />
           </div>
 
           <div>
-            <label id="suite-accent-label" class="block text-xs font-medium text-ink mb-1.5">Akzentfarbe</label>
-            <div class="flex items-center gap-2" id="suite-accent-btns">
-              <button type="button" data-accent="#1E3A2F" data-hover="#162C23" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-ink" style="background:#1E3A2F" aria-label="Tanne"></button>
-              <button type="button" data-accent="#1D4ED8" data-hover="#1E40AF" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#1D4ED8" aria-label="Kobalt"></button>
-              <button type="button" data-accent="#9A3412" data-hover="#7C2D12" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#9A3412" aria-label="Terrakotta"></button>
-              <button type="button" data-accent="#6D28D9" data-hover="#5B21B6" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#6D28D9" aria-label="Violett"></button>
-              <button type="button" data-accent="#0F766E" data-hover="#115E59" class="suite-accent-btn w-7 h-7 rounded-full border-2 border-transparent" style="background:#0F766E" aria-label="Petrol"></button>
+            <label id="lbl-api-key" class="block text-xs font-medium text-[var(--text-muted)] mb-1.5">API-Schlüssel</label>
+            <div class="flex gap-2">
+              <input
+                type="password"
+                id="modal-key-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="API-Key eingeben …"
+                class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm font-mono focus:outline-none focus:border-[var(--accent)]"
+              />
+              <button type="button" id="clear-key-btn" class="px-3 py-2 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-medium hover:bg-red-100 shrink-0">
+                Löschen
+              </button>
             </div>
-            <input type="hidden" id="suite-accent-val" value="#1E3A2F" />
-            <input type="hidden" id="suite-accent-hover-val" value="#162C23" />
+          </div>
+
+          <div>
+            <label id="lbl-model" class="block text-xs font-medium text-[var(--text-muted)] mb-1.5">Modell</label>
+            <select id="modal-model-select" class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none"></select>
+          </div>
+
+          <!-- Notifications Section (PC Browser & Mobile Web-App) -->
+          <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <div id="lbl-notif-title" class="text-xs font-medium text-[var(--text-main)]">Desktop- & App-Mitteilungen</div>
+                <div id="lbl-notif-sub" class="text-[11px] text-[var(--text-muted)]">Benachrichtigt dich auf PC & Web-App, sobald die KI fertig ist.</div>
+              </div>
+              <input type="checkbox" id="notif-toggle" class="w-4 h-4 accent-[#1E3A2F] rounded cursor-pointer" />
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span id="notif-status-text" class="text-[11px] text-[var(--text-muted)]">Status: Inaktiv</span>
+              <button type="button" id="test-notif-btn" class="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-white text-[11px] font-medium hover:bg-[var(--bg-card)]">
+                Test-Mitteilung senden
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2 border-t border-line gap-2">
-          <button
-            id="reset-suite-btn"
-            type="button"
-            class="px-3 py-1.5 rounded-[6px] text-xs font-medium text-red-700 hover:bg-red-50 transition"
-          >
-            Zurück zur Standard-Version
-          </button>
-          <div class="flex items-center gap-2">
-            <button
-              id="cancel-suite-btn"
-              type="button"
-              class="px-3 py-1.5 rounded-[6px] text-xs font-medium text-muted hover:text-ink hover:bg-surface transition"
-            >
-              Abbrechen
-            </button>
-            <button
-              id="save-suite-btn"
-              type="submit"
-              class="px-4 py-1.5 rounded-[6px] bg-pine hover:bg-pineHover text-paper text-xs font-medium transition"
-            >
-              Eigene Version speichern
+        <!-- TAB 2: Kväll Suite -->
+        <div id="panel-suite" class="hidden space-y-4">
+          <p id="suite-desc" class="text-xs text-[var(--text-muted)]">
+            Gestalte deine eigene Version von Kväll. Deine Anpassungen werden dauerhaft lokal gespeichert und beim nächsten Start automatisch geladen.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label id="lbl-suite-name" class="block text-xs font-medium text-[var(--text-muted)] mb-1">App-Name</label>
+              <input type="text" id="suite-name-input" placeholder="z. B. Studio KI" class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
+            </div>
+            <div>
+              <label id="lbl-suite-accent" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Akzentfarbe</label>
+              <select id="suite-accent-select" class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none">
+                <option value="#1E3A2F">Tannengrün (Standard)</option>
+                <option value="#1E3A5F">Nordblau</option>
+                <option value="#5B2C3F">Bordeaux</option>
+                <option value="#3F3F46">Graphit</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label id="lbl-suite-greeting" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Begrüßungstitel</label>
+            <input type="text" id="suite-greeting-input" placeholder="z. B. Bereit für neue Ideen." class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
+          </div>
+
+          <div>
+            <label id="lbl-suite-subtitle" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Untertitel</label>
+            <input type="text" id="suite-subtitle-input" placeholder="Kurze Beschreibung auf der Startseite" class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
+          </div>
+
+          <div>
+            <label id="lbl-suite-system" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Eigene System-Anweisung (Persona)</label>
+            <textarea id="suite-system-input" rows="3" placeholder="z. B. Du bist mein persönlicher Lern- und Programmierassistent …" class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none"></textarea>
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <button type="button" id="reset-suite-btn" class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-white text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-main)]">
+              Zurück zur Standard-Version
             </button>
           </div>
         </div>
-      </form>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-[var(--border-subtle)] bg-[var(--bg-card)]/60 flex items-center justify-end gap-2">
+        <button type="button" id="cancel-settings-btn" class="px-4 py-2 rounded-xl border border-[var(--border-subtle)] bg-white text-xs font-medium">
+          Abbrechen
+        </button>
+        <button type="button" id="save-settings-btn" class="px-4 py-2 rounded-xl text-white text-xs font-medium" style="background-color: var(--accent);">
+          Speichern
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Web-App Tutorial Modal -->
+  <div id="webapp-tutorial-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-[var(--bg-main)] border border-[var(--border-subtle)] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-xl safe-bottom">
+      <div class="flex items-center justify-between">
+        <h3 id="tut-title" class="font-serif italic text-xl">Kväll als Web-App installieren</h3>
+        <button type="button" id="close-tut-btn" class="w-8 h-8 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <p id="tut-intro" class="text-xs text-[var(--text-muted)] leading-relaxed">
+        Auf deinem Homescreen läuft Kväll im echten Vollbild ohne Browserleiste und kann dir Mitteilungen senden, sobald eine Antwort fertig ist.
+      </p>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white space-y-1.5">
+          <div id="tut-ios-heading" class="font-semibold text-[var(--text-main)]">iPhone & iPad (Safari)</div>
+          <ol id="tut-ios-steps" class="list-decimal ml-4 space-y-1 text-[var(--text-muted)]">
+            <li>Tippe unten in Safari auf das <strong>Teilen-Symbol</strong> (Quadrat mit Pfeil nach oben).</li>
+            <li>Scrolle nach unten und wähle <strong>„Zum Home-Bildschirm“</strong>.</li>
+            <li>Tippe oben rechts auf <strong>„Hinzufügen“</strong> und öffne Kväll über das neue App-Icon.</li>
+            <li>Aktiviere anschließend in den Kväll-Einstellungen die <strong>Mitteilungen</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white space-y-1.5">
+          <div id="tut-android-heading" class="font-semibold text-[var(--text-main)]">Android (Chrome)</div>
+          <ol id="tut-android-steps" class="list-decimal ml-4 space-y-1 text-[var(--text-muted)]">
+            <li>Tippe oben rechts auf das <strong>Dreipunkt-Menü (⋮)</strong>.</li>
+            <li>Wähle <strong>„Zum Startbildschirm hinzufügen“</strong> oder <strong>„App installieren“</strong>.</li>
+            <li>Bestätige und öffne Kväll vom Startbildschirm, um App-Mitteilungen zu nutzen.</li>
+          </ol>
+        </div>
+      </div>
+
+      <button type="button" id="tut-done-btn" class="w-full py-2.5 rounded-xl text-white text-xs font-medium" style="background-color: var(--accent);">
+        Verstanden
+      </button>
     </div>
   </div>
 
   <script>
-    const STATE_KEY = 'kvall_state_v1';
-    const IDB_NAME = 'kvall_db';
-    const IDB_STORE = 'kvall_store';
-    const DEMO_OPENROUTER_KEY = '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';
-    const DEMO_LIMIT = 3;
+    // =========================================================================
+    // 1. Dynamic PNG/SVG App Icon, Web-App Manifest & Service Worker
+    // =========================================================================
+    let swRegistration = null;
+    let generatedPngIconUrl = '';
 
-    const DEFAULT_SUITE = {
-      enabled: false,
-      appName: '',
-      heading: '',
-      subtext: '',
-      persona: '',
-      theme: 'paper',
-      accent: '#1E3A2F',
-      accentHover: '#162C23'
+    function generateBrandPngIcon(letter = 'K', accent = '#1E3A2F') {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        // Rounded background
+        const r = 40;
+        ctx.fillStyle = '#F4F3EF';
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(180, 0, 180, 180, r);
+        ctx.arcTo(180, 180, 0, 180, r);
+        ctx.arcTo(0, 180, 0, 0, r);
+        ctx.arcTo(0, 0, 180, 0, r);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#E6E4DF';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        ctx.font = 'italic 108px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(letter, 90, 96);
+
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    (function setupPwaAndServiceWorker() {
+      try {
+        generatedPngIconUrl = generateBrandPngIcon('K', '#1E3A2F');
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="42" fill="#F4F3EF"/><text x="96" y="132" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="112" fill="#1E3A2F">K</text></svg>`;
+        const iconUrl = generatedPngIconUrl || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg));
+
+        const manifest = {
+          name: 'Kväll',
+          short_name: 'Kväll',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#FBFBF9',
+          theme_color: '#FBFBF9',
+          icons: [{
+            src: iconUrl,
+            sizes: generatedPngIconUrl ? '180x180' : '192x192',
+            type: generatedPngIconUrl ? 'image/png' : 'image/svg+xml'
+          }]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('notificationclick', (event) => {
+              event.notification.close();
+              event.waitUntil(
+                self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+                  for (const client of clients) {
+                    if ('focus' in client) return client.focus();
+                  }
+                  if (self.clients.openWindow) return self.clients.openWindow('./');
+                })
+              );
+            });
+          `;
+          const swDataUrl = 'data:application/javascript;charset=utf-8,' + encodeURIComponent(swCode);
+          navigator.serviceWorker.register(swDataUrl).then((reg) => {
+            swRegistration = reg;
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    })();
+
+    // =========================================================================
+    // 2. Models, Localization & State
+    // =========================================================================
+    const MODELS = {
+      openrouter: [
+        { id: 'openrouter/auto', name: 'OpenRouter Auto (Beste Wahl)' },
+        { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+        { id: 'anthropic/claude-sonnet-4', name: 'Claude Sonnet 4' },
+        { id: 'openai/gpt-4o-mini', name: 'GPT-4o Mini' },
+        { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B (Free)' }
+      ],
+      gemini: [
+        { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+        { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' }
+      ],
+      openai: [
+        { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
+        { id: 'gpt-4o', name: 'GPT-4o' }
+      ],
+      anthropic: [
+        { id: 'claude-3-5-sonnet-latest', name: 'Claude 3.5 Sonnet' },
+        { id: 'claude-3-5-haiku-latest', name: 'Claude 3.5 Haiku' }
+      ]
     };
 
     const I18N = {
       de: {
-        locale: 'de-DE',
-        newChat: 'Neuer Chat',
-        settingsTitle: 'Einstellungen & API-Key',
-        emptyTitle: 'Neuer Eintrag',
-        emptyDesc: 'Modell wählen, Frage stellen und direkt im Dokumentverlauf arbeiten.',
-        noKeyText: 'Noch kein API-Key für dieses Modell hinterlegt.',
-        setKeyBtn: 'Key setzen',
-        noKeyMeta: 'Kein Key',
-        demoRemainingMeta: left => `Testzugang: ${left} von ${DEMO_LIMIT} Anfragen übrig`,
-        demoLimitReachedToast: 'Deine 3 kostenlosen Test-Anfragen sind aufgebraucht. Bitte hinterlege jetzt deinen eigenen API-Key.',
-        customModel: 'Eigenes Modell',
-        customModelOption: 'Eigene Modell-ID …',
+        newChat: 'Neu',
+        settings: 'Einstellungen',
+        greetingTitle: 'Guten Abend.',
+        greetingSubtitle: 'Ruhige, fokussierte KI-Gespräche – direkt über deinen eigenen API-Schlüssel.',
+        webappTitle: 'Als Web-App auf dem Homescreen nutzen',
+        webappSub: 'Vollbild & Mitteilungen aktivieren · Anleitung',
+        thinking: 'Kväll denkt nach …',
         searchingModel: 'Sucht Modell...',
-        statTokens: 'Tokens',
-        statRequests: 'Anfragen',
-        statCost: 'Ausgaben',
-        statModel: 'Modell',
-        promptPlaceholder: name => `Nachricht an ${name} schreiben …`,
-        sendBtn: 'Senden',
-        shortcutHint: 'Enter zum Senden · Shift+Enter für Zeilenumbruch',
-        modelSelectAria: 'Modell wählen',
-        modalTitle: 'API-Key & Modell',
-        modalSubtitle: 'Wird lokal in diesem Browser gespeichert.',
-        modalProvider: 'Anbieter',
-        modalModel: 'Modell',
-        customModelLabel: 'Eigene Modell-ID',
-        customModelPlaceholder: 'z. B. openrouter/free oder mistralai/mistral-small',
-        modalKey: 'API-Key',
-        keyPlaceholder: 'API-Key eingeben …',
-        notifTitle: 'Desktop-Benachrichtigungen',
-        notifDesc: 'Benachrichtigt dich auf dem Desktop, sobald eine KI-Antwort fertig ist.',
-        notifEnabledToast: 'Desktop-Benachrichtigungen aktiviert.',
-        notifDisabledToast: 'Desktop-Benachrichtigungen deaktiviert.',
-        notifDeniedToast: 'Benachrichtigungen wurden im Browser blockiert.',
-        notifUnsupportedToast: 'Dieser Browser unterstützt keine Desktop-Benachrichtigungen.',
-        notifReplyTitle: name => `${name} hat geantwortet`,
-        suiteCardTitle: 'Kväll Suite',
-        suiteCardBadge: 'Aktiv',
-        suiteCardDesc: 'Eigene Version mit eigenem Namen, System-Prompt & Design bauen.',
-        suiteOpenBtn: 'Suite öffnen',
-        suiteResetInlineBtn: 'Standard',
-        suiteModalTitle: 'Kväll Suite',
-        suiteModalSubtitle: 'Baue deine eigene Kväll-Version – wird dauerhaft lokal auf deinem PC gespeichert.',
-        suiteNameLabel: 'Eigener Name',
-        suiteNamePlaceholder: 'z. B. Studio KI, Code-Kväll …',
-        suiteHeadingLabel: 'Start-Überschrift',
-        suiteHeadingPlaceholder: 'z. B. Woran arbeiten wir heute?',
-        suiteSubtextLabel: 'Beschreibung unter der Überschrift',
-        suiteSubtextPlaceholder: 'z. B. Mein persönlicher Schreib- und Analyse-Assistent.',
-        suitePersonaLabel: 'Eigene System-Anweisung (Verhalten & Rolle der KI)',
-        suitePersonaPlaceholder: 'z. B. Du bist ein präziser Senior-Entwickler. Antworte kurz und strukturiert.',
-        suiteThemeLabel: 'Hintergrund-Stil',
-        suiteThemePaper: 'Papier',
-        suiteThemeNord: 'Nord',
-        suiteThemeDark: 'Nacht',
-        suiteAccentLabel: 'Akzentfarbe',
-        suiteResetBtn: 'Zurück zur Standard-Version',
-        suiteSaveBtn: 'Eigene Version speichern',
-        suiteSavedToast: 'Deine eigene Kväll-Version wurde gespeichert.',
-        suiteResetToast: 'Zurückgesetzt auf die Standard-Version von Kväll.',
-        deleteKey: 'Key löschen',
+        tokens: 'Tokens',
+        requests: 'Anfragen',
+        cost: 'Ausgaben',
+        model: 'Modell',
+        placeholder: 'Nachricht an Kväll schreiben …',
+        send: 'Senden',
+        onbTitle: 'Willkommen bei Kväll',
+        onbSubtitle: 'Hinterlege deinen API-Key, um direkt zu starten.',
+        onbProvider: 'KI-Anbieter',
+        onbKeyLabel: 'API-Schlüssel',
+        onbKeyHint: 'Dein Key wird lokal auf deinem Gerät gespeichert und niemals an Dritte übertragen.',
+        onbSave: 'API-Key speichern & starten',
+        onbMissing: 'Bitte gib einen gültigen API-Schlüssel ein.',
+        modalTitle: 'Einstellungen',
+        tabGeneral: 'API & Mitteilungen',
+        tabSuite: 'Kväll Suite',
+        lblProvider: 'Anbieter wählen',
+        lblApiKey: 'API-Schlüssel',
+        clearKey: 'Löschen',
+        lblModel: 'Modell',
+        lblNotifTitle: 'Desktop- & App-Mitteilungen',
+        lblNotifSub: 'Benachrichtigt dich auf PC & Web-App, sobald die KI fertig ist.',
+        testNotif: 'Test-Mitteilung senden',
+        notifActive: 'Status: Aktiv',
+        notifInactive: 'Status: Inaktiv',
+        notifDenied: 'Status: Im Browser blockiert',
+        suiteDesc: 'Gestalte deine eigene Version von Kväll. Deine Anpassungen werden dauerhaft lokal gespeichert und beim nächsten Start automatisch geladen.',
+        lblSuiteName: 'App-Name',
+        lblSuiteAccent: 'Akzentfarbe',
+        lblSuiteGreeting: 'Begrüßungstitel',
+        lblSuiteSubtitle: 'Untertitel',
+        lblSuiteSystem: 'Eigene System-Anweisung (Persona)',
+        resetSuite: 'Zurück zur Standard-Version',
         cancel: 'Abbrechen',
         save: 'Speichern',
-        userLabel: 'Du',
         copy: 'Kopieren',
         copied: 'Kopiert',
-        copyFailed: 'Kopieren fehlgeschlagen.',
-        codeBtn: 'Code',
-        answering: model => `${model} antwortet …`,
-        missingKeyError: 'Bitte hinterlege zuerst einen API-Key.',
-        enterKeyToast: 'Bitte zuerst einen API-Key eintragen.',
-        invalidModelToast: 'Bitte gib eine gültige Modell-ID ein.',
-        keyDeletedToast: prov => `API-Key für ${prov} gelöscht.`,
-        savedToast: 'Einstellungen gespeichert.',
-        requestFailed: 'Anfrage fehlgeschlagen.',
-        noReply: prov => `Keine Antwort von ${prov} erhalten.`,
-        providerErr: (prov, status) => `${prov}-Fehler (${status})`,
-        unknownProvider: 'Unbekannter Anbieter.',
-        systemPrompt: 'Antworte immer und ausschließlich auf Deutsch, unabhängig davon, in welcher Sprache die Eingabe verfasst ist.'
+        notifReadyTitle: 'Kväll ist fertig',
+        notifReadyBody: 'Deine KI-Antwort liegt bereit.',
+        notifTestTitle: 'Kväll Mitteilungen aktiv',
+        notifTestBody: 'So wirst du benachrichtigt, sobald eine Antwort fertig ist.',
+        tutTitle: 'Kväll als Web-App installieren',
+        tutIntro: 'Auf deinem Homescreen läuft Kväll im echten Vollbild ohne Browserleiste und kann dir Mitteilungen senden, sobald eine Antwort fertig ist.',
+        tutIosHeading: 'iPhone & iPad (Safari)',
+        tutIosSteps: '<li>Tippe unten in Safari auf das <strong>Teilen-Symbol</strong> (Quadrat mit Pfeil nach oben).</li><li>Scrolle nach unten und wähle <strong>„Zum Home-Bildschirm“</strong>.</li><li>Tippe oben rechts auf <strong>„Hinzufügen“</strong> und öffne Kväll über das neue App-Icon.</li><li>Aktiviere anschließend in den Kväll-Einstellungen die <strong>Mitteilungen</strong>.</li>',
+        tutAndroidHeading: 'Android (Chrome)',
+        tutAndroidSteps: '<li>Tippe oben rechts auf das <strong>Dreipunkt-Menü (⋮)</strong>.</li><li>Wähle <strong>„Zum Startbildschirm hinzufügen“</strong> oder <strong>„App installieren“</strong>.</li><li>Bestätige und öffne Kväll vom Startbildschirm, um App-Mitteilungen zu nutzen.</li>',
+        tutDone: 'Verstanden',
+        systemLangInstruction: 'WICHTIG: Antworte IMMER auf Deutsch, unabhängig davon, in welcher Sprache der Nutzer schreibt.'
       },
       en: {
-        locale: 'en-US',
-        newChat: 'New Chat',
-        settingsTitle: 'Settings & API Key',
-        emptyTitle: 'New Entry',
-        emptyDesc: 'Choose a model, ask a question, and work directly in the document stream.',
-        noKeyText: 'No API key saved for this model yet.',
-        setKeyBtn: 'Set key',
-        noKeyMeta: 'No key',
-        demoRemainingMeta: left => `Trial access: ${left} of ${DEMO_LIMIT} requests left`,
-        demoLimitReachedToast: 'Your 3 free trial requests have been used. Please enter your own API key now.',
-        customModel: 'Custom model',
-        customModelOption: 'Custom model ID …',
+        newChat: 'New',
+        settings: 'Settings',
+        greetingTitle: 'Good evening.',
+        greetingSubtitle: 'Calm, focused AI conversations — powered directly by your own API key.',
+        webappTitle: 'Use as a Web App on your Home Screen',
+        webappSub: 'Enable fullscreen & notifications · Guide',
+        thinking: 'Kväll is thinking …',
         searchingModel: 'Selecting model...',
-        statTokens: 'Tokens',
-        statRequests: 'Requests',
-        statCost: 'Spend',
-        statModel: 'Model',
-        promptPlaceholder: name => `Write a message to ${name} …`,
-        sendBtn: 'Send',
-        shortcutHint: 'Enter to send · Shift+Enter for new line',
-        modelSelectAria: 'Choose model',
-        modalTitle: 'API Key & Model',
-        modalSubtitle: 'Stored locally in this browser.',
-        modalProvider: 'Provider',
-        modalModel: 'Model',
-        customModelLabel: 'Custom model ID',
-        customModelPlaceholder: 'e.g. openrouter/free or mistralai/mistral-small',
-        modalKey: 'API Key',
-        keyPlaceholder: 'Enter API key …',
-        notifTitle: 'Desktop notifications',
-        notifDesc: 'Sends a desktop notification whenever an AI response arrives.',
-        notifEnabledToast: 'Desktop notifications enabled.',
-        notifDisabledToast: 'Desktop notifications disabled.',
-        notifDeniedToast: 'Notifications were blocked by the browser.',
-        notifUnsupportedToast: 'This browser does not support desktop notifications.',
-        notifReplyTitle: name => `${name} replied`,
-        suiteCardTitle: 'Kväll Suite',
-        suiteCardBadge: 'Active',
-        suiteCardDesc: 'Build your own version with custom name, system prompt & design.',
-        suiteOpenBtn: 'Open Suite',
-        suiteResetInlineBtn: 'Default',
-        suiteModalTitle: 'Kväll Suite',
-        suiteModalSubtitle: 'Build your custom Kväll version — saved locally on your PC automatically.',
-        suiteNameLabel: 'Custom name',
-        suiteNamePlaceholder: 'e.g. Studio AI, Code-Kväll …',
-        suiteHeadingLabel: 'Welcome heading',
-        suiteHeadingPlaceholder: 'e.g. What are we working on today?',
-        suiteSubtextLabel: 'Subtitle below heading',
-        suiteSubtextPlaceholder: 'e.g. My personal writing and research assistant.',
-        suitePersonaLabel: 'Custom system instruction (AI role & behavior)',
-        suitePersonaPlaceholder: 'e.g. You are a concise senior engineer. Answer clearly with examples.',
-        suiteThemeLabel: 'Background theme',
-        suiteThemePaper: 'Paper',
-        suiteThemeNord: 'Nord',
-        suiteThemeDark: 'Night',
-        suiteAccentLabel: 'Accent color',
-        suiteResetBtn: 'Reset to default version',
-        suiteSaveBtn: 'Save custom version',
-        suiteSavedToast: 'Your custom Kväll version has been saved.',
-        suiteResetToast: 'Reset to the standard version of Kväll.',
-        deleteKey: 'Delete key',
+        tokens: 'Tokens',
+        requests: 'Requests',
+        cost: 'Spend',
+        model: 'Model',
+        placeholder: 'Write a message to Kväll …',
+        send: 'Send',
+        onbTitle: 'Welcome to Kväll',
+        onbSubtitle: 'Enter your API key to get started right away.',
+        onbProvider: 'AI Provider',
+        onbKeyLabel: 'API Key',
+        onbKeyHint: 'Your key is stored locally on your device and never sent to third parties.',
+        onbSave: 'Save API Key & Start',
+        onbMissing: 'Please enter a valid API key.',
+        modalTitle: 'Settings',
+        tabGeneral: 'API & Notifications',
+        tabSuite: 'Kväll Suite',
+        lblProvider: 'Choose Provider',
+        lblApiKey: 'API Key',
+        clearKey: 'Clear',
+        lblModel: 'Model',
+        lblNotifTitle: 'Desktop & App Notifications',
+        lblNotifSub: 'Notifies you on PC & Web App as soon as the AI finishes.',
+        testNotif: 'Send test notification',
+        notifActive: 'Status: Enabled',
+        notifInactive: 'Status: Disabled',
+        notifDenied: 'Status: Blocked in browser',
+        suiteDesc: 'Build your own version of Kväll. Your customizations are saved locally and loaded automatically next time.',
+        lblSuiteName: 'App Name',
+        lblSuiteAccent: 'Accent Color',
+        lblSuiteGreeting: 'Greeting Title',
+        lblSuiteSubtitle: 'Subtitle',
+        lblSuiteSystem: 'Custom System Instruction (Persona)',
+        resetSuite: 'Reset to Standard Version',
         cancel: 'Cancel',
         save: 'Save',
-        userLabel: 'You',
         copy: 'Copy',
         copied: 'Copied',
-        copyFailed: 'Copy failed.',
-        codeBtn: 'Code',
-        answering: model => `${model} is replying …`,
-        missingKeyError: 'Please set an API key first.',
-        enterKeyToast: 'Please enter an API key first.',
-        invalidModelToast: 'Please enter a valid model ID.',
-        keyDeletedToast: prov => `API key for ${prov} deleted.`,
-        savedToast: 'Settings saved.',
-        requestFailed: 'Request failed.',
-        noReply: prov => `No response received from ${prov}.`,
-        providerErr: (prov, status) => `${prov} error (${status})`,
-        unknownProvider: 'Unknown provider.',
-        systemPrompt: 'Always respond exclusively in English, regardless of the language used in the user prompt.'
+        notifReadyTitle: 'Kväll finished',
+        notifReadyBody: 'Your AI response is ready.',
+        notifTestTitle: 'Kväll notifications active',
+        notifTestBody: 'You will be notified here whenever a response finishes.',
+        tutTitle: 'Install Kväll as a Web App',
+        tutIntro: 'On your home screen, Kväll runs in true fullscreen without browser bars and can notify you as soon as a response is ready.',
+        tutIosHeading: 'iPhone & iPad (Safari)',
+        tutIosSteps: '<li>Tap the <strong>Share icon</strong> at the bottom of Safari (square with upward arrow).</li><li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li><li>Tap <strong>"Add"</strong> in the top right and launch Kväll from the new icon.</li><li>Then enable <strong>Notifications</strong> inside Kväll settings.</li>',
+        tutAndroidHeading: 'Android (Chrome)',
+        tutAndroidSteps: '<li>Tap the <strong>three-dot menu (⋮)</strong> in the top right.</li><li>Select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</li><li>Confirm and open Kväll from your home screen to receive notifications.</li>',
+        tutDone: 'Got it',
+        systemLangInstruction: 'IMPORTANT: ALWAYS reply in English, regardless of what language the user writes in.'
       }
     };
 
-    const PROVIDERS = {
-      openrouter: {
-        label: 'OpenRouter',
-        placeholder: 'sk-or-v1-...',
-        models: [
-          { id: 'openrouter/free', name: 'OpenRouter Free' },
-          { id: 'openrouter/auto', name: 'OpenRouter Auto' },
-          { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet' },
-          { id: 'openai/gpt-4o', name: 'GPT-4o' },
-          { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
-          { id: 'meta-llama/llama-3.3-70b-instruct', name: 'Llama 3.3 70B Instruct' },
-          { id: 'deepseek/deepseek-r1', name: 'DeepSeek R1' },
-          { id: '__custom__', name: 'Eigene Modell-ID …' }
-        ]
-      },
-      gemini: {
-        label: 'Google Gemini',
-        placeholder: 'AIzaSy...',
-        models: [
-          { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
-          { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' },
-          { id: '__custom__', name: 'Eigene Modell-ID …' }
-        ]
-      },
-      openai: {
-        label: 'OpenAI',
-        placeholder: 'sk-...',
-        models: [
-          { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
-          { id: 'gpt-4o', name: 'GPT-4o' },
-          { id: '__custom__', name: 'Eigene Modell-ID …' }
-        ]
-      },
-      anthropic: {
-        label: 'Anthropic',
-        placeholder: 'sk-ant-...',
-        models: [
-          { id: 'claude-3-5-sonnet-latest', name: 'Claude 3.5 Sonnet' },
-          { id: 'claude-3-5-haiku-latest', name: 'Claude 3.5 Haiku' },
-          { id: '__custom__', name: 'Eigene Modell-ID …' }
-        ]
-      }
-    };
+    const STORAGE_KEY = 'kvall_app_state_v3';
 
     const state = {
       lang: 'de',
       provider: 'openrouter',
-      model: 'openrouter/free',
-      customModel: '',
       keys: { openrouter: '', gemini: '', openai: '', anthropic: '' },
-      demoRequestsUsed: 0,
-      openrouterUsage: { tokens: 0, requests: 0, cost: 0 },
-      resolvedOpenRouterModel: '',
-      desktopNotifications: false,
-      suite: { ...DEFAULT_SUITE },
+      models: {
+        openrouter: 'openrouter/auto',
+        gemini: 'gemini-2.5-flash',
+        openai: 'gpt-4o-mini',
+        anthropic: 'claude-3-5-sonnet-latest'
+      },
+      openrouterStats: {
+        tokens: 0,
+        requests: 0,
+        cost: 0,
+        lastModel: 'openrouter/auto'
+      },
+      notificationsEnabled: false,
+      suite: {
+        enabled: false,
+        name: '',
+        accent: '#1E3A2F',
+        greeting: '',
+        subtitle: '',
+        systemPrompt: ''
+      },
       messages: [],
-      busy: false
+      isGenerating: false
     };
 
-    const dom = {
-      toastBox: document.getElementById('toast-box'),
-      suiteActivePill: document.getElementById('suite-active-pill'),
-      langDeBtn: document.getElementById('lang-de-btn'),
-      langEnBtn: document.getElementById('lang-en-btn'),
-      newChatBtn: document.getElementById('new-chat-btn'),
-      newChatLabel: document.getElementById('new-chat-label'),
-      openSettingsBtn: document.getElementById('open-settings-btn'),
-      keyDot: document.getElementById('key-dot'),
-      scrollArea: document.getElementById('scroll-area'),
-      emptyState: document.getElementById('empty-state'),
-      statusMeta: document.getElementById('status-meta'),
-      emptyTitle: document.getElementById('empty-title'),
-      emptyDesc: document.getElementById('empty-desc'),
-      noKeyNotice: document.getElementById('no-key-notice'),
-      noKeyText: document.getElementById('no-key-text'),
-      noticeOpenBtn: document.getElementById('notice-open-btn'),
-      messagesContainer: document.getElementById('messages-container'),
-      loadingRow: document.getElementById('loading-row'),
-      loadingLabel: document.getElementById('loading-label'),
-      openrouterStats: document.getElementById('openrouter-stats'),
-      statTokensLabel: document.getElementById('stat-tokens-label'),
-      statRequestsLabel: document.getElementById('stat-requests-label'),
-      statCostLabel: document.getElementById('stat-cost-label'),
-      statModelLabel: document.getElementById('stat-model-label'),
-      statTokens: document.getElementById('stat-tokens'),
-      statRequests: document.getElementById('stat-requests'),
-      statCost: document.getElementById('stat-cost'),
-      statModel: document.getElementById('stat-model'),
-      composerForm: document.getElementById('composer-form'),
-      promptInput: document.getElementById('prompt-input'),
-      sendBtn: document.getElementById('send-btn'),
-      shortcutHint: document.getElementById('shortcut-hint'),
-      headerSelect: document.getElementById('header-model-select'),
-      headerCustomGroup: document.getElementById('header-custom-group'),
-      headerCustomOpt: document.getElementById('header-custom-opt'),
-      settingsModal: document.getElementById('settings-modal'),
-      modalTitle: document.getElementById('modal-title'),
-      modalSubtitle: document.getElementById('modal-subtitle'),
-      modalProviderLabel: document.getElementById('modal-provider-label'),
-      modalModelLabel: document.getElementById('modal-model-label'),
-      customModelLabel: document.getElementById('custom-model-label'),
-      modalKeyLabel: document.getElementById('modal-key-label'),
-      closeModalBtn: document.getElementById('close-modal-btn'),
-      cancelModalBtn: document.getElementById('cancel-modal-btn'),
-      saveModalBtn: document.getElementById('save-modal-btn'),
-      settingsForm: document.getElementById('settings-form'),
-      providerButtons: document.querySelectorAll('.prov-btn'),
-      providerValue: document.getElementById('provider-value'),
-      modalModelSelect: document.getElementById('modal-model-select'),
-      customModelBox: document.getElementById('custom-model-box'),
-      customModelInput: document.getElementById('custom-model-input'),
-      apiKeyInput: document.getElementById('api-key-input'),
-      toggleKeyBtn: document.getElementById('toggle-key-btn'),
-      deleteKeyBtn: document.getElementById('delete-key-btn'),
-      notifTitle: document.getElementById('notif-title'),
-      notifDesc: document.getElementById('notif-desc'),
-      notifToggleBtn: document.getElementById('notif-toggle-btn'),
-      notifToggleKnob: document.getElementById('notif-toggle-knob'),
-      suiteCardTitle: document.getElementById('suite-card-title'),
-      suiteCardBadge: document.getElementById('suite-card-badge'),
-      suiteCardDesc: document.getElementById('suite-card-desc'),
-      resetSuiteInlineBtn: document.getElementById('reset-suite-inline-btn'),
-      openSuiteBtn: document.getElementById('open-suite-btn'),
-      suiteModal: document.getElementById('suite-modal'),
-      suiteModalTitle: document.getElementById('suite-modal-title'),
-      suiteModalSubtitle: document.getElementById('suite-modal-subtitle'),
-      closeSuiteBtn: document.getElementById('close-suite-btn'),
-      suiteForm: document.getElementById('suite-form'),
-      suiteNameLabel: document.getElementById('suite-name-label'),
-      suiteAppName: document.getElementById('suite-app-name'),
-      suiteHeadingLabel: document.getElementById('suite-heading-label'),
-      suiteHeading: document.getElementById('suite-heading'),
-      suiteSubtextLabel: document.getElementById('suite-subtext-label'),
-      suiteSubtext: document.getElementById('suite-subtext'),
-      suitePersonaLabel: document.getElementById('suite-persona-label'),
-      suitePersona: document.getElementById('suite-persona'),
-      suiteThemeLabel: document.getElementById('suite-theme-label'),
-      suiteThemeBtns: document.querySelectorAll('.suite-theme-btn'),
-      suiteThemeVal: document.getElementById('suite-theme-val'),
-      suiteAccentLabel: document.getElementById('suite-accent-label'),
-      suiteAccentBtns: document.querySelectorAll('.suite-accent-btn'),
-      suiteAccentVal: document.getElementById('suite-accent-val'),
-      suiteAccentHoverVal: document.getElementById('suite-accent-hover-val'),
-      resetSuiteBtn: document.getElementById('reset-suite-btn'),
-      cancelSuiteBtn: document.getElementById('cancel-suite-btn'),
-      saveSuiteBtn: document.getElementById('save-suite-btn')
-    };
+    let modalProvider = 'openrouter';
 
-    function t() {
-      return I18N[state.lang] || I18N.de;
-    }
-
-    function showToast(text, type = 'info') {
-      const el = document.createElement('div');
-      const tone = type === 'error'
-        ? 'border-red-300 bg-red-50 text-red-900'
-        : 'border-line bg-paper text-ink';
-      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-[6px] border shadow-sm text-xs font-medium transition-opacity duration-200 ${tone}`;
-      el.textContent = text;
-      dom.toastBox.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 220);
-      }, 3200);
-    }
-
-    async function copyToClipboard(text) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-          return true;
-        }
-      } catch (_) {}
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        const ok = document.execCommand('copy');
-        ta.remove();
-        return ok;
-      } catch (_) {
-        return false;
-      }
+    // =========================================================================
+    // 3. Multi-Layer Persistent Storage (localStorage + IndexedDB + Cookie + window.name)
+    // =========================================================================
+    function sanitizeAsciiKey(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      return raw.replace(/[^\x21-\x7E]/g, '').trim();
     }
 
     function openKvDb() {
       return new Promise((resolve, reject) => {
-        if (!window.indexedDB) {
-          reject(new Error('IndexedDB unavailable'));
-          return;
-        }
-        const req = indexedDB.open(IDB_NAME, 1);
+        if (!window.indexedDB) return reject(new Error('No IDB'));
+        const req = indexedDB.open('kvall_persist_db', 1);
         req.onupgradeneeded = () => {
           const db = req.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE);
-          }
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -967,13 +820,14 @@
     async function readIdbState() {
       try {
         const db = await openKvDb();
-        return await new Promise(resolve => {
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const req = tx.objectStore(IDB_STORE).get(STATE_KEY);
+        return await new Promise((resolve) => {
+          const tx = db.transaction('kv', 'readonly');
+          const store = tx.objectStore('kv');
+          const req = store.get(STORAGE_KEY);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
         });
-      } catch (_) {
+      } catch (e) {
         return null;
       }
     }
@@ -981,537 +835,538 @@
     async function writeIdbState(payload) {
       try {
         const db = await openKvDb();
-        await new Promise(resolve => {
-          const tx = db.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put(payload, STATE_KEY);
+        await new Promise((resolve) => {
+          const tx = db.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(payload, STORAGE_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => resolve();
         });
-      } catch (_) {}
-    }
-
-    function readCookieKeys() {
-      try {
-        const match = document.cookie.split('; ').find(row => row.startsWith('kvall_keys='));
-        if (!match) return null;
-        return JSON.parse(decodeURIComponent(match.split('=').slice(1).join('=')));
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function writeCookieKeys(keys) {
-      try {
-        const val = encodeURIComponent(JSON.stringify(keys));
-        const expires = new Date(Date.now() + 365 * 864e5).toUTCString();
-        document.cookie = `kvall_keys=${val}; expires=${expires}; path=/; SameSite=Lax`;
-      } catch (_) {}
-    }
-
-    function applyParsedState(parsed) {
-      if (!parsed || typeof parsed !== 'object') return;
-      if (parsed.lang === 'de' || parsed.lang === 'en') state.lang = parsed.lang;
-      if (parsed.provider && PROVIDERS[parsed.provider]) state.provider = parsed.provider;
-      if (typeof parsed.model === 'string' && parsed.model) state.model = parsed.model;
-      if (typeof parsed.customModel === 'string') state.customModel = parsed.customModel;
-      if (parsed.keys && typeof parsed.keys === 'object') {
-        state.keys = { ...state.keys, ...parsed.keys };
-      }
-      if (typeof parsed.demoRequestsUsed === 'number' && parsed.demoRequestsUsed >= 0) {
-        state.demoRequestsUsed = parsed.demoRequestsUsed;
-      }
-      if (parsed.openrouterUsage && typeof parsed.openrouterUsage === 'object') {
-        state.openrouterUsage = {
-          tokens: Number(parsed.openrouterUsage.tokens) || 0,
-          requests: Number(parsed.openrouterUsage.requests) || 0,
-          cost: Number(parsed.openrouterUsage.cost) || 0
-        };
-      }
-      if (typeof parsed.resolvedOpenRouterModel === 'string') {
-        state.resolvedOpenRouterModel = parsed.resolvedOpenRouterModel;
-      }
-      if (typeof parsed.desktopNotifications === 'boolean') {
-        state.desktopNotifications = parsed.desktopNotifications;
-      }
-      if (parsed.suite && typeof parsed.suite === 'object') {
-        state.suite = { ...DEFAULT_SUITE, ...parsed.suite };
-      }
-      if (Array.isArray(parsed.messages)) state.messages = parsed.messages;
-    }
-
-    function loadStateSync() {
-      let parsed = null;
-      try {
-        const raw = localStorage.getItem(STATE_KEY);
-        if (raw) parsed = JSON.parse(raw);
-      } catch (_) {}
-
-      if (!parsed) {
-        try {
-          if (window.name && window.name.startsWith('KVALL:')) {
-            parsed = JSON.parse(window.name.slice(6));
-          }
-        } catch (_) {}
-      }
-
-      if (parsed) applyParsedState(parsed);
-
-      const cookieKeys = readCookieKeys();
-      if (cookieKeys && typeof cookieKeys === 'object') {
-        Object.keys(state.keys).forEach(k => {
-          if (!state.keys[k] && typeof cookieKeys[k] === 'string') {
-            state.keys[k] = cookieKeys[k];
-          }
-        });
-      }
+      } catch (e) {}
     }
 
     function saveState() {
-      const payload = {
+      const serializable = {
         lang: state.lang,
         provider: state.provider,
-        model: state.model,
-        customModel: state.customModel,
         keys: state.keys,
-        demoRequestsUsed: state.demoRequestsUsed,
-        openrouterUsage: state.openrouterUsage,
-        resolvedOpenRouterModel: state.resolvedOpenRouterModel,
-        desktopNotifications: state.desktopNotifications,
-        suite: state.suite,
-        messages: state.messages
+        models: state.models,
+        openrouterStats: state.openrouterStats,
+        notificationsEnabled: state.notificationsEnabled,
+        suite: state.suite
       };
+      const json = JSON.stringify(serializable);
+
+      try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+      try { window.name = 'KVALL:' + json; } catch (e) {}
       try {
-        localStorage.setItem(STATE_KEY, JSON.stringify(payload));
-      } catch (_) {}
+        document.cookie = `${STORAGE_KEY}=${encodeURIComponent(json)}; path=/; max-age=31536000; SameSite=Lax`;
+      } catch (e) {}
+      writeIdbState(serializable);
+    }
+
+    function mergeLoadedData(data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.lang === 'de' || data.lang === 'en') state.lang = data.lang;
+      if (data.provider && MODELS[data.provider]) state.provider = data.provider;
+      if (data.keys && typeof data.keys === 'object') {
+        for (const p of Object.keys(state.keys)) {
+          if (typeof data.keys[p] === 'string') {
+            state.keys[p] = sanitizeAsciiKey(data.keys[p]);
+          }
+        }
+      }
+      if (data.models && typeof data.models === 'object') {
+        Object.assign(state.models, data.models);
+      }
+      if (data.openrouterStats && typeof data.openrouterStats === 'object') {
+        Object.assign(state.openrouterStats, data.openrouterStats);
+      }
+      if (typeof data.notificationsEnabled === 'boolean') {
+        state.notificationsEnabled = data.notificationsEnabled;
+      }
+      if (data.suite && typeof data.suite === 'object') {
+        Object.assign(state.suite, data.suite);
+      }
+    }
+
+    async function loadPersistedState() {
+      let loaded = null;
       try {
-        window.name = 'KVALL:' + JSON.stringify(payload);
-      } catch (_) {}
-      writeCookieKeys(state.keys);
-      writeIdbState(payload);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!loaded) {
+        try {
+          if (window.name && window.name.startsWith('KVALL:')) {
+            loaded = JSON.parse(window.name.slice(6));
+          }
+        } catch (e) {}
+      }
+
+      if (!loaded) {
+        try {
+          const match = document.cookie.match(new RegExp('(?:^|; )' + STORAGE_KEY + '=([^;]*)'));
+          if (match) loaded = JSON.parse(decodeURIComponent(match[1]));
+        } catch (e) {}
+      }
+
+      if (!loaded) {
+        loaded = await readIdbState();
+      }
+
+      if (loaded) mergeLoadedData(loaded);
     }
 
-    function demoRequestsLeft() {
-      return Math.max(0, DEMO_LIMIT - (Number(state.demoRequestsUsed) || 0));
+    // =========================================================================
+    // 4. Helpers & UI Synchronization
+    // =========================================================================
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.de[key] || key;
     }
 
-    function canUseDemoKey() {
-      return state.provider === 'openrouter' && !(state.keys.openrouter || '').trim() && demoRequestsLeft() > 0;
+    function hasAnyKey() {
+      return Object.values(state.keys).some((k) => sanitizeAsciiKey(k).length > 0);
     }
 
-    function currentKey() {
-      const ownKey = (state.keys[state.provider] || '').replace(/[^\x20-\x7E]/g, '').trim();
-      if (ownKey) return ownKey;
-      if (canUseDemoKey()) return DEMO_OPENROUTER_KEY;
-      return '';
-    }
-
-    function hasKey() {
-      return currentKey().length > 0;
+    function hasCurrentKey() {
+      return sanitizeAsciiKey(state.keys[state.provider]).length > 0;
     }
 
     function currentModelId() {
-      if (state.model === '__custom__') {
-        return state.customModel.trim() || PROVIDERS[state.provider].models[0].id;
-      }
-      return state.model;
+      return state.models[state.provider] || MODELS[state.provider][0].id;
     }
 
-    function currentModelName() {
-      if (state.model === '__custom__') {
-        return state.customModel.trim() || t().customModel;
-      }
-      const found = PROVIDERS[state.provider].models.find(m => m.id === state.model);
-      return found ? found.name : state.model;
+    function formatNumber(n) {
+      return Number(n || 0).toLocaleString(state.lang === 'de' ? 'de-DE' : 'en-US');
     }
 
-    function activeBrandName() {
-      if (state.suite.enabled && state.suite.appName.trim()) {
-        return state.suite.appName.trim();
-      }
-      return 'Kväll';
-    }
+    function copyTextToClipboard(text, btnEl) {
+      const done = () => {
+        if (!btnEl) return;
+        const orig = btnEl.textContent;
+        btnEl.textContent = t('copied');
+        setTimeout(() => { btnEl.textContent = orig; }, 1400);
+      };
 
-    function applySuiteVisuals() {
-      const s = state.suite;
-      const isCustom = Boolean(s.enabled);
-      const root = document.documentElement;
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      };
 
-      document.body.classList.remove('theme-dark', 'theme-nord');
-      if (isCustom && s.theme === 'dark') {
-        document.body.classList.add('theme-dark');
-      } else if (isCustom && s.theme === 'nord') {
-        document.body.classList.add('theme-nord');
-      }
-
-      const accent = isCustom && s.accent ? s.accent : DEFAULT_SUITE.accent;
-      const accentHover = isCustom && s.accentHover ? s.accentHover : DEFAULT_SUITE.accentHover;
-      root.style.setProperty('--accent', accent);
-      root.style.setProperty('--accent-hover', accentHover);
-
-      const brand = activeBrandName();
-      document.title = brand;
-      dom.suiteActivePill.textContent = brand;
-      dom.suiteActivePill.classList.toggle('hidden', !isCustom);
-      dom.suiteCardBadge.classList.toggle('hidden', !isCustom);
-      dom.resetSuiteInlineBtn.classList.toggle('hidden', !isCustom);
-    }
-
-    function syncNotificationToggleUI() {
-      const enabled = Boolean(state.desktopNotifications) && typeof Notification !== 'undefined' && Notification.permission === 'granted';
-      dom.notifToggleBtn.setAttribute('aria-checked', enabled ? 'true' : 'false');
-      dom.notifToggleBtn.className = enabled
-        ? 'shrink-0 w-10 h-5 rounded-full bg-pine transition relative focus:outline-none'
-        : 'shrink-0 w-10 h-5 rounded-full bg-line transition relative focus:outline-none';
-      dom.notifToggleKnob.className = enabled
-        ? 'block w-4 h-4 rounded-full bg-paper shadow-sm transform translate-x-5 transition'
-        : 'block w-4 h-4 rounded-full bg-paper shadow-sm transform translate-x-0.5 transition';
-    }
-
-    function sendDesktopNotification(replyText) {
-      if (!state.desktopNotifications) return;
-      if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-      try {
-        const cleanBody = replyText.replace(/[#*`>_]/g, '').replace(/\s+/g, ' ').trim();
-        const preview = cleanBody.length > 140 ? `${cleanBody.slice(0, 137)}…` : cleanBody;
-        const notif = new Notification(t().notifReplyTitle(activeBrandName()), {
-          body: preview
-        });
-        notif.onclick = () => {
-          window.focus();
-          notif.close();
-        };
-      } catch (_) {}
-    }
-
-    function applyLanguage() {
-      const tr = t();
-      const brand = activeBrandName();
-      const s = state.suite;
-      document.documentElement.lang = state.lang;
-
-      const isDe = state.lang === 'de';
-      dom.langDeBtn.className = isDe
-        ? 'px-2 py-1 rounded-[4px] bg-pine text-paper font-medium transition'
-        : 'px-2 py-1 rounded-[4px] text-muted hover:text-ink font-medium transition';
-      dom.langEnBtn.className = !isDe
-        ? 'px-2 py-1 rounded-[4px] bg-pine text-paper font-medium transition'
-        : 'px-2 py-1 rounded-[4px] text-muted hover:text-ink font-medium transition';
-
-      dom.newChatBtn.title = tr.newChat;
-      dom.newChatBtn.setAttribute('aria-label', tr.newChat);
-      dom.newChatLabel.textContent = tr.newChat;
-      dom.openSettingsBtn.title = tr.settingsTitle;
-      dom.openSettingsBtn.setAttribute('aria-label', tr.settingsTitle);
-
-      dom.emptyTitle.textContent = (s.enabled && s.heading.trim()) ? s.heading.trim() : tr.emptyTitle;
-      dom.emptyDesc.textContent = (s.enabled && s.subtext.trim()) ? s.subtext.trim() : tr.emptyDesc;
-      dom.noKeyText.textContent = tr.noKeyText;
-      dom.noticeOpenBtn.textContent = tr.setKeyBtn;
-
-      dom.statTokensLabel.textContent = tr.statTokens;
-      dom.statRequestsLabel.textContent = tr.statRequests;
-      dom.statCostLabel.textContent = tr.statCost;
-      dom.statModelLabel.textContent = tr.statModel;
-
-      dom.promptInput.placeholder = tr.promptPlaceholder(brand);
-      dom.sendBtn.textContent = tr.sendBtn;
-      dom.shortcutHint.textContent = tr.shortcutHint;
-      dom.headerSelect.setAttribute('aria-label', tr.modelSelectAria);
-      dom.headerCustomGroup.label = tr.customModel;
-
-      dom.modalTitle.textContent = tr.modalTitle;
-      dom.modalSubtitle.textContent = tr.modalSubtitle;
-      dom.modalProviderLabel.textContent = tr.modalProvider;
-      dom.modalModelLabel.textContent = tr.modalModel;
-      dom.customModelLabel.textContent = tr.customModelLabel;
-      dom.customModelInput.placeholder = tr.customModelPlaceholder;
-      dom.modalKeyLabel.textContent = tr.modalKey;
-      dom.apiKeyInput.placeholder = tr.keyPlaceholder;
-      dom.notifTitle.textContent = tr.notifTitle;
-      dom.notifDesc.textContent = tr.notifDesc;
-      dom.suiteCardTitle.textContent = tr.suiteCardTitle;
-      dom.suiteCardBadge.textContent = tr.suiteCardBadge;
-      dom.suiteCardDesc.textContent = tr.suiteCardDesc;
-      dom.openSuiteBtn.textContent = tr.suiteOpenBtn;
-      dom.resetSuiteInlineBtn.textContent = tr.suiteResetInlineBtn;
-      dom.deleteKeyBtn.textContent = tr.deleteKey;
-      dom.cancelModalBtn.textContent = tr.cancel;
-      dom.saveModalBtn.textContent = tr.save;
-
-      dom.suiteModalTitle.textContent = tr.suiteModalTitle;
-      dom.suiteModalSubtitle.textContent = tr.suiteModalSubtitle;
-      dom.suiteNameLabel.textContent = tr.suiteNameLabel;
-      dom.suiteAppName.placeholder = tr.suiteNamePlaceholder;
-      dom.suiteHeadingLabel.textContent = tr.suiteHeadingLabel;
-      dom.suiteHeading.placeholder = tr.suiteHeadingPlaceholder;
-      dom.suiteSubtextLabel.textContent = tr.suiteSubtextLabel;
-      dom.suiteSubtext.placeholder = tr.suiteSubtextPlaceholder;
-      dom.suitePersonaLabel.textContent = tr.suitePersonaLabel;
-      dom.suitePersona.placeholder = tr.suitePersonaPlaceholder;
-      dom.suiteThemeLabel.textContent = tr.suiteThemeLabel;
-      dom.suiteAccentLabel.textContent = tr.suiteAccentLabel;
-      dom.resetSuiteBtn.textContent = tr.suiteResetBtn;
-      dom.cancelSuiteBtn.textContent = tr.cancel;
-      dom.saveSuiteBtn.textContent = tr.suiteSaveBtn;
-      dom.suiteThemeBtns.forEach(btn => {
-        const th = btn.dataset.theme;
-        btn.textContent = th === 'dark' ? tr.suiteThemeDark : th === 'nord' ? tr.suiteThemeNord : tr.suiteThemePaper;
-      });
-
-      if (state.busy) {
-        dom.loadingLabel.textContent = tr.answering(currentModelName());
-      }
-    }
-
-    function renderOpenRouterStats() {
-      const show = state.provider === 'openrouter';
-      dom.openrouterStats.classList.toggle('hidden', !show);
-      if (!show) return;
-
-      const tr = t();
-      const { tokens, requests, cost } = state.openrouterUsage;
-      dom.statTokens.textContent = Math.round(tokens).toLocaleString(tr.locale);
-      dom.statRequests.textContent = Math.round(requests).toLocaleString(tr.locale);
-      dom.statCost.textContent = `$${Number(cost || 0).toFixed(4)}`;
-
-      if (state.busy) {
-        dom.statModel.textContent = tr.searchingModel;
-        dom.statModel.title = tr.searchingModel;
-        dom.statModel.classList.add('text-pine');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
       } else {
-        const activeModel = state.resolvedOpenRouterModel || currentModelId();
-        dom.statModel.textContent = activeModel;
-        dom.statModel.title = activeModel;
-        dom.statModel.classList.remove('text-pine');
+        fallback();
+      }
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById('error-banner');
+      const text = document.getElementById('error-banner-text');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('error-banner').classList.add('hidden');
+    }
+
+    async function showSystemNotification(title, body) {
+      if (!state.notificationsEnabled) return;
+      if (!('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+
+      const options = {
+        body,
+        icon: generatedPngIconUrl || undefined,
+        tag: 'kvall-response',
+        renotify: true
+      };
+
+      try {
+        if (swRegistration && swRegistration.showNotification) {
+          await swRegistration.showNotification(title, options);
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        const n = new Notification(title, options);
+        n.onclick = () => {
+          window.focus();
+          n.close();
+        };
+      } catch (e) {}
+    }
+
+    function updateNotificationStatusLabel() {
+      const statusEl = document.getElementById('notif-status-text');
+      const toggle = document.getElementById('notif-toggle');
+      toggle.checked = !!state.notificationsEnabled;
+
+      if (!('Notification' in window)) {
+        statusEl.textContent = t('notifInactive');
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        statusEl.textContent = t('notifDenied');
+      } else if (state.notificationsEnabled && Notification.permission === 'granted') {
+        statusEl.textContent = t('notifActive');
+      } else {
+        statusEl.textContent = t('notifInactive');
+      }
+    }
+
+    function applySuiteAndBranding() {
+      const isSuite = state.suite && state.suite.enabled;
+      const accent = isSuite && state.suite.accent ? state.suite.accent : '#1E3A2F';
+      document.documentElement.style.setProperty('--accent', accent);
+
+      const appName = isSuite && state.suite.name.trim() ? state.suite.name.trim() : 'Kväll';
+      const rawLetter = appName.charAt(0).toUpperCase() || 'K';
+      const initial = encodeURIComponent(rawLetter);
+      const encAccent = encodeURIComponent(accent);
+      const favHref = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23F4F3EF' stroke='%23E6E4DF' stroke-width='2'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='38' fill='${encAccent}'%3E${initial}%3C/text%3E%3C/svg%3E`;
+      generatedPngIconUrl = generateBrandPngIcon(rawLetter, accent) || generatedPngIconUrl;
+
+      const favEl = document.getElementById('favicon-link');
+      const appleEl = document.getElementById('apple-touch-icon-link');
+      if (favEl) favEl.href = favHref;
+      if (appleEl) appleEl.href = generatedPngIconUrl || favHref;
+
+      document.title = appName;
+      document.getElementById('brand-name').textContent = appName;
+      document.getElementById('suite-pill').classList.toggle('hidden', !isSuite);
+
+      const greetingEl = document.getElementById('greeting-title');
+      const subtitleEl = document.getElementById('greeting-subtitle');
+      greetingEl.textContent = isSuite && state.suite.greeting.trim() ? state.suite.greeting.trim() : t('greetingTitle');
+      subtitleEl.textContent = isSuite && state.suite.subtitle.trim() ? state.suite.subtitle.trim() : t('greetingSubtitle');
+    }
+
+    function updateOpenRouterStatsUI() {
+      const bar = document.getElementById('openrouter-stats');
+      bar.classList.toggle('hidden', state.provider !== 'openrouter');
+
+      document.getElementById('stat-label-tokens').textContent = t('tokens');
+      document.getElementById('stat-label-requests').textContent = t('requests');
+      document.getElementById('stat-label-cost').textContent = t('cost');
+      document.getElementById('stat-label-model').textContent = t('model');
+
+      document.getElementById('stat-val-tokens').textContent = formatNumber(state.openrouterStats.tokens);
+      document.getElementById('stat-val-requests').textContent = formatNumber(state.openrouterStats.requests);
+      document.getElementById('stat-val-cost').textContent = '$' + Number(state.openrouterStats.cost || 0).toFixed(4);
+
+      const modelEl = document.getElementById('stat-val-model');
+      if (state.isGenerating && state.provider === 'openrouter') {
+        modelEl.textContent = t('searchingModel');
+      } else {
+        modelEl.textContent = state.openrouterStats.lastModel || currentModelId();
       }
     }
 
     async function refreshOpenRouterKeyUsage() {
-      const key = (state.keys.openrouter || '').trim();
+      const key = sanitizeAsciiKey(state.keys.openrouter);
       if (!key) return;
       try {
         const res = await fetch('https://openrouter.ai/api/v1/key', {
-          headers: { Authorization: `Bearer ${key}` }
+          headers: { Authorization: 'Bearer ' + key }
         });
         if (!res.ok) return;
         const json = await res.json();
-        const data = json?.data || {};
-        if (typeof data.usage === 'number' && data.usage >= 0) {
-          state.openrouterUsage.cost = Math.max(state.openrouterUsage.cost, data.usage);
+        if (json && json.data && typeof json.data.usage === 'number') {
+          state.openrouterStats.cost = json.data.usage;
           saveState();
-          renderOpenRouterStats();
+          updateOpenRouterStatsUI();
         }
-      } catch (_) {}
+      } catch (e) {}
     }
 
-    function syncHeaderAndStatus() {
-      const ownKeySet = (state.keys[state.provider] || '').replace(/[^\x20-\x7E]/g, '').trim().length > 0;
-      const demoActive = canUseDemoKey();
-      const keySet = ownKeySet || demoActive;
-      dom.keyDot.classList.toggle('bg-pine', keySet);
-      dom.keyDot.classList.toggle('bg-amber-600', !keySet);
-      dom.noKeyNotice.classList.toggle('hidden', keySet);
+    function populateHeaderModels() {
+      const select = document.getElementById('header-model-select');
+      select.innerHTML = '';
 
-      const provLabel = PROVIDERS[state.provider].label;
-      const extraMeta = ownKeySet
-        ? ''
-        : demoActive
-          ? ` · ${t().demoRemainingMeta(demoRequestsLeft())}`
-          : ` · ${t().noKeyMeta}`;
-      dom.statusMeta.textContent = `${provLabel} · ${currentModelName()}${extraMeta}`;
+      const providerNames = {
+        openrouter: 'OpenRouter',
+        gemini: 'Gemini',
+        openai: 'OpenAI',
+        anthropic: 'Anthropic'
+      };
 
-      if (state.model === '__custom__' && state.customModel.trim()) {
-        dom.headerCustomGroup.classList.remove('hidden');
-        dom.headerCustomOpt.value = `${state.provider}:__custom__`;
-        dom.headerCustomOpt.textContent = state.customModel.trim();
-        dom.headerSelect.value = `${state.provider}:__custom__`;
+      for (const [prov, list] of Object.entries(MODELS)) {
+        const group = document.createElement('optgroup');
+        group.label = providerNames[prov];
+        for (const m of list) {
+          const opt = document.createElement('option');
+          opt.value = `${prov}::${m.id}`;
+          opt.textContent = m.name;
+          if (state.provider === prov && currentModelId() === m.id) {
+            opt.selected = true;
+          }
+          group.appendChild(opt);
+        }
+        select.appendChild(group);
+      }
+    }
+
+    function populateModalModels(prov) {
+      const select = document.getElementById('modal-model-select');
+      select.innerHTML = '';
+      for (const m of MODELS[prov]) {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.name;
+        if (state.models[prov] === m.id) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+
+    function selectModalProvider(prov) {
+      modalProvider = prov;
+      document.querySelectorAll('.provider-pill').forEach((btn) => {
+        const active = btn.dataset.provider === prov;
+        btn.classList.toggle('border-[var(--accent)]', active);
+        btn.classList.toggle('bg-[var(--accent-soft)]', active);
+        btn.classList.toggle('text-[var(--accent)]', active);
+        btn.classList.toggle('border-[var(--border-subtle)]', !active);
+        btn.classList.toggle('bg-white', !active);
+      });
+      document.getElementById('modal-key-input').value = state.keys[prov] || '';
+      populateModalModels(prov);
+    }
+
+    function applyTranslations() {
+      const isDe = state.lang === 'de';
+      document.documentElement.lang = state.lang;
+
+      document.getElementById('lang-de').className = `px-2 py-1 text-xs font-medium rounded-lg transition ${isDe ? 'bg-white shadow-xs text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`;
+      document.getElementById('lang-en').className = `px-2 py-1 text-xs font-medium rounded-lg transition ${!isDe ? 'bg-white shadow-xs text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`;
+
+      document.getElementById('label-new-chat').textContent = t('newChat');
+      document.getElementById('label-settings').textContent = t('settings');
+      document.getElementById('webapp-hint-title').textContent = t('webappTitle');
+      document.getElementById('webapp-hint-sub').textContent = t('webappSub');
+      document.getElementById('loading-text').textContent = t('thinking');
+      document.getElementById('prompt-input').placeholder = t('placeholder');
+      document.getElementById('label-send').textContent = t('send');
+
+      // Onboarding
+      document.getElementById('onb-title').textContent = t('onbTitle');
+      document.getElementById('onb-subtitle').textContent = t('onbSubtitle');
+      document.getElementById('onb-provider-label').textContent = t('onbProvider');
+      document.getElementById('onb-key-label').textContent = t('onbKeyLabel');
+      document.getElementById('onb-key-hint').textContent = t('onbKeyHint');
+      document.getElementById('onb-save-btn').textContent = t('onbSave');
+
+      // Modal
+      document.getElementById('modal-title').textContent = t('modalTitle');
+      document.getElementById('tab-general-btn').textContent = t('tabGeneral');
+      document.getElementById('tab-suite-btn').textContent = t('tabSuite');
+      document.getElementById('lbl-provider').textContent = t('lblProvider');
+      document.getElementById('lbl-api-key').textContent = t('lblApiKey');
+      document.getElementById('clear-key-btn').textContent = t('clearKey');
+      document.getElementById('lbl-model').textContent = t('lblModel');
+      document.getElementById('lbl-notif-title').textContent = t('lblNotifTitle');
+      document.getElementById('lbl-notif-sub').textContent = t('lblNotifSub');
+      document.getElementById('test-notif-btn').textContent = t('testNotif');
+      document.getElementById('suite-desc').textContent = t('suiteDesc');
+      document.getElementById('lbl-suite-name').textContent = t('lblSuiteName');
+      document.getElementById('lbl-suite-accent').textContent = t('lblSuiteAccent');
+      document.getElementById('lbl-suite-greeting').textContent = t('lblSuiteGreeting');
+      document.getElementById('lbl-suite-subtitle').textContent = t('lblSuiteSubtitle');
+      document.getElementById('lbl-suite-system').textContent = t('lblSuiteSystem');
+      document.getElementById('reset-suite-btn').textContent = t('resetSuite');
+      document.getElementById('cancel-settings-btn').textContent = t('cancel');
+      document.getElementById('save-settings-btn').textContent = t('save');
+
+      // Tutorial Modal
+      document.getElementById('tut-title').textContent = t('tutTitle');
+      document.getElementById('tut-intro').textContent = t('tutIntro');
+      document.getElementById('tut-ios-heading').textContent = t('tutIosHeading');
+      document.getElementById('tut-ios-steps').innerHTML = t('tutIosSteps');
+      document.getElementById('tut-android-heading').textContent = t('tutAndroidHeading');
+      document.getElementById('tut-android-steps').innerHTML = t('tutAndroidSteps');
+      document.getElementById('tut-done-btn').textContent = t('tutDone');
+
+      applySuiteAndBranding();
+      updateOpenRouterStatsUI();
+      updateNotificationStatusLabel();
+    }
+
+    function syncKeyDotAndOnboarding() {
+      const dot = document.getElementById('key-status-dot');
+      const ok = hasCurrentKey();
+      dot.classList.toggle('bg-emerald-500', ok);
+      dot.classList.toggle('bg-amber-500', !ok);
+
+      const onboarding = document.getElementById('onboarding-overlay');
+      if (!hasAnyKey()) {
+        onboarding.classList.remove('hidden');
       } else {
-        dom.headerCustomGroup.classList.add('hidden');
-        const target = `${state.provider}:${state.model}`;
-        const exists = Array.from(dom.headerSelect.options).some(o => o.value === target);
-        if (exists) {
-          dom.headerSelect.value = target;
-        }
+        onboarding.classList.add('hidden');
       }
-
-      renderOpenRouterStats();
     }
 
-    function renderMarkdown(text) {
-      if (window.marked && typeof window.marked.parse === 'function') {
-        return window.marked.parse(text, { breaks: true, gfm: true });
-      }
-      const div = document.createElement('div');
-      div.textContent = text;
-      return `<p>${div.innerHTML.replace(/\n/g, '<br>')}</p>`;
-    }
-
+    // =========================================================================
+    // 5. Message Rendering
+    // =========================================================================
     function renderMessages() {
-      const tr = t();
-      const hasMessages = state.messages.length > 0;
-      dom.emptyState.classList.toggle('hidden', hasMessages);
-      dom.messagesContainer.innerHTML = '';
+      const emptyEl = document.getElementById('empty-state');
+      const listEl = document.getElementById('messages-list');
+      const scrollEl = document.getElementById('chat-scroll');
 
-      state.messages.forEach(msg => {
-        const row = document.createElement('article');
-        row.className = 'py-5 first:pt-2';
+      if (state.messages.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
 
-        const header = document.createElement('div');
-        header.className = 'flex items-center justify-between gap-2 mb-1.5';
+      emptyEl.classList.add('hidden');
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = '';
 
-        const roleLabel = document.createElement('span');
-        roleLabel.className = 'font-mono text-[11px] uppercase tracking-wider text-muted';
-        roleLabel.textContent = msg.role === 'user' ? tr.userLabel : (msg.modelLabel || activeBrandName());
-        header.appendChild(roleLabel);
+      state.messages.forEach((msg) => {
+        const wrapper = document.createElement('div');
+        if (msg.role === 'user') {
+          wrapper.className = 'flex justify-end';
+          const bubble = document.createElement('div');
+          bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 bg-[var(--bg-card)] border border-[var(--border-subtle)] text-sm leading-relaxed whitespace-pre-wrap break-words';
+          bubble.textContent = msg.content;
+          wrapper.appendChild(bubble);
+        } else {
+          wrapper.className = 'space-y-2';
+          const content = document.createElement('div');
+          content.className = 'prose-kvall text-sm sm:text-[15px] text-[var(--text-main)] break-words';
+          if (window.marked) {
+            content.innerHTML = marked.parse(msg.content || '');
+          } else {
+            content.textContent = msg.content || '';
+          }
 
-        if (msg.role === 'assistant') {
+          content.querySelectorAll('pre code').forEach((block) => {
+            if (window.hljs) hljs.highlightElement(block);
+          });
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-2 pt-0.5';
           const copyBtn = document.createElement('button');
           copyBtn.type = 'button';
-          copyBtn.className = 'font-mono text-[11px] text-muted hover:text-ink transition';
-          copyBtn.textContent = tr.copy;
-          copyBtn.addEventListener('click', async () => {
-            const ok = await copyToClipboard(msg.content);
-            if (ok) {
-              copyBtn.textContent = tr.copied;
-              setTimeout(() => { copyBtn.textContent = tr.copy; }, 1500);
-            } else {
-              showToast(tr.copyFailed, 'error');
-            }
-          });
-          header.appendChild(copyBtn);
-        }
+          copyBtn.className = 'text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] px-2 py-0.5 rounded-lg border border-transparent hover:border-[var(--border-subtle)] transition';
+          copyBtn.textContent = t('copy');
+          copyBtn.addEventListener('click', () => copyTextToClipboard(msg.content, copyBtn));
+          actions.appendChild(copyBtn);
 
-        const body = document.createElement('div');
-        if (msg.role === 'user') {
-          body.className = 'text-sm sm:text-[15px] text-ink leading-relaxed whitespace-pre-wrap';
-          body.textContent = msg.content;
-        } else {
-          body.className = 'prose-doc text-sm sm:text-[15px]';
-          body.innerHTML = renderMarkdown(msg.content);
-          body.querySelectorAll('pre').forEach(pre => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'absolute top-2 right-2 px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-mono text-[10px] transition';
-            btn.textContent = tr.codeBtn;
-            btn.addEventListener('click', async () => {
-              const code = pre.querySelector('code')?.innerText || pre.innerText;
-              const ok = await copyToClipboard(code);
-              if (ok) {
-                btn.textContent = tr.copied;
-                setTimeout(() => { btn.textContent = tr.codeBtn; }, 1400);
-              }
-            });
-            pre.appendChild(btn);
-          });
+          wrapper.appendChild(content);
+          wrapper.appendChild(actions);
         }
-
-        row.appendChild(header);
-        row.appendChild(body);
-        dom.messagesContainer.appendChild(row);
+        listEl.appendChild(wrapper);
       });
 
-      dom.scrollArea.scrollTop = dom.scrollArea.scrollHeight;
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    }
+
+    // =========================================================================
+    // 6. AI Provider Requests
+    // =========================================================================
+    function buildSystemPrompt() {
+      const parts = [t('systemLangInstruction')];
+      if (state.suite && state.suite.enabled && state.suite.systemPrompt.trim()) {
+        parts.push(state.suite.systemPrompt.trim());
+      }
+      return parts.join('\n\n');
     }
 
     async function callProvider(history) {
-      const tr = t();
-      const key = currentKey();
+      const prov = state.provider;
+      const key = sanitizeAsciiKey(state.keys[prov]);
       const model = currentModelId();
-      const customPersona = state.suite.enabled && state.suite.persona.trim() ? `\n\n${state.suite.persona.trim()}` : '';
-      const systemInstruction = `${tr.systemPrompt}${customPersona}`;
-      if (!key) throw new Error(tr.missingKeyError);
+      const sysPrompt = buildSystemPrompt();
 
-      if (state.provider === 'openrouter') {
+      if (!key) {
+        throw new Error(state.lang === 'de' ? 'Bitte hinterlege zuerst deinen API-Key.' : 'Please enter your API key first.');
+      }
+
+      if (prov === 'openrouter') {
         const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${key}`,
+            'Authorization': 'Bearer ' + key,
             'HTTP-Referer': window.location.origin || 'https://kvall.app',
             'X-Title': 'Kvall'
           },
           body: JSON.stringify({
             model,
-            messages: [
-              { role: 'system', content: systemInstruction },
-              ...history.map(m => ({ role: m.role, content: m.content }))
-            ]
+            messages: [{ role: 'system', content: sysPrompt }, ...history]
           })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data?.error?.message || tr.providerErr('OpenRouter', res.status));
-        }
-        const out = data?.choices?.[0]?.message?.content;
-        if (!out) throw new Error(tr.noReply('OpenRouter'));
 
-        const u = data?.usage || {};
-        const totalTokens = Number(u.total_tokens) || ((Number(u.prompt_tokens) || 0) + (Number(u.completion_tokens) || 0));
-        state.openrouterUsage.requests += 1;
-        state.openrouterUsage.tokens += totalTokens;
-        if (typeof u.cost === 'number') {
-          state.openrouterUsage.cost += u.cost;
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error((data && data.error && data.error.message) || `OpenRouter HTTP ${res.status}`);
         }
-        if (typeof data?.model === 'string' && data.model.trim()) {
-          state.resolvedOpenRouterModel = data.model.trim();
-        } else {
-          state.resolvedOpenRouterModel = model;
+
+        const reply = data.choices?.[0]?.message?.content || '';
+        const usedTokens = data.usage?.total_tokens || 0;
+        const usedModel = data.model || model;
+
+        state.openrouterStats.requests += 1;
+        state.openrouterStats.tokens += usedTokens;
+        state.openrouterStats.lastModel = usedModel;
+        if (data.usage && typeof data.usage.cost === 'number') {
+          state.openrouterStats.cost += data.usage.cost;
         }
         saveState();
-        renderOpenRouterStats();
         refreshOpenRouterKeyUsage();
-
-        return out;
+        return reply;
       }
 
-      if (state.provider === 'gemini') {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-        const contents = history.map(m => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.content }]
-        }));
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data?.error?.message || tr.providerErr('Gemini', res.status));
-        }
-        const out = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('');
-        if (!out) throw new Error(tr.noReply('Gemini'));
-        return out;
-      }
-
-      if (state.provider === 'openai') {
+      if (prov === 'openai') {
         const res = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${key}`
+            'Authorization': 'Bearer ' + key
           },
           body: JSON.stringify({
             model,
-            messages: [
-              { role: 'system', content: systemInstruction },
-              ...history.map(m => ({ role: m.role, content: m.content }))
-            ]
+            messages: [{ role: 'system', content: sysPrompt }, ...history]
           })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data?.error?.message || tr.providerErr('OpenAI', res.status));
-        }
-        const out = data?.choices?.[0]?.message?.content;
-        if (!out) throw new Error(tr.noReply('OpenAI'));
-        return out;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `OpenAI HTTP ${res.status}`);
+        return data.choices?.[0]?.message?.content || '';
       }
 
-      if (state.provider === 'anthropic') {
+      if (prov === 'gemini') {
+        const contents = history.map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.content }]
+        }));
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      }
+
+      if (prov === 'anthropic') {
         const res = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
@@ -1523,385 +1378,313 @@
           body: JSON.stringify({
             model,
             max_tokens: 4096,
-            system: systemInstruction,
-            messages: history.map(m => ({ role: m.role, content: m.content }))
+            system: sysPrompt,
+            messages: history
           })
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data?.error?.message || tr.providerErr('Anthropic', res.status));
-        }
-        const out = data?.content?.map(b => b.text || '').join('');
-        if (!out) throw new Error(tr.noReply('Anthropic'));
-        return out;
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Anthropic HTTP ${res.status}`);
+        return data.content?.[0]?.text || '';
       }
 
-      throw new Error(tr.unknownProvider);
+      return '';
     }
 
     async function handleSend() {
-      if (state.busy) return;
-      const text = dom.promptInput.value.trim();
+      if (state.isGenerating) return;
+      const input = document.getElementById('prompt-input');
+      const text = input.value.trim();
       if (!text) return;
 
-      const usingDemo = canUseDemoKey();
-      if (!hasKey()) {
-        openSettingsModal();
-        showToast(
-          state.provider === 'openrouter' && demoRequestsLeft() === 0
-            ? t().demoLimitReachedToast
-            : t().enterKeyToast
-        );
+      if (!hasCurrentKey()) {
+        openSettingsModal('general');
         return;
       }
 
+      hideError();
+      input.value = '';
+      input.style.height = 'auto';
+
       state.messages.push({ role: 'user', content: text });
-      dom.promptInput.value = '';
-      dom.promptInput.style.height = 'auto';
-      saveState();
       renderMessages();
 
-      state.busy = true;
-      dom.sendBtn.disabled = true;
-      renderOpenRouterStats();
-      dom.loadingLabel.textContent = t().answering(currentModelName());
-      dom.loadingRow.classList.remove('hidden');
-      dom.scrollArea.scrollTop = dom.scrollArea.scrollHeight;
+      state.isGenerating = true;
+      document.getElementById('send-btn').disabled = true;
+      document.getElementById('loading-row').classList.remove('hidden');
+      updateOpenRouterStatsUI();
 
       try {
         const reply = await callProvider(state.messages);
-        if (usingDemo) {
-          state.demoRequestsUsed = Math.min(DEMO_LIMIT, (Number(state.demoRequestsUsed) || 0) + 1);
-        }
-        const usedLabel = state.provider === 'openrouter' && state.resolvedOpenRouterModel
-          ? state.resolvedOpenRouterModel
-          : currentModelName();
-        state.messages.push({
-          role: 'assistant',
-          content: reply,
-          modelLabel: usedLabel
-        });
-        saveState();
-        syncHeaderAndStatus();
-        sendDesktopNotification(reply);
-      } catch (err) {
-        showToast(err?.message || t().requestFailed, 'error');
-      } finally {
-        state.busy = false;
-        dom.sendBtn.disabled = false;
-        renderOpenRouterStats();
-        dom.loadingRow.classList.add('hidden');
+        state.messages.push({ role: 'assistant', content: reply });
         renderMessages();
-        dom.promptInput.focus();
+        showSystemNotification(t('notifReadyTitle'), t('notifReadyBody'));
+      } catch (err) {
+        showError(err.message || String(err));
+      } finally {
+        state.isGenerating = false;
+        document.getElementById('send-btn').disabled = false;
+        document.getElementById('loading-row').classList.add('hidden');
+        updateOpenRouterStatsUI();
       }
     }
 
-    function populateModalModels(prov, selectedModel) {
-      const list = PROVIDERS[prov].models;
-      dom.modalModelSelect.innerHTML = '';
-      list.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.id;
-        opt.textContent = m.id === '__custom__' ? t().customModelOption : m.name;
-        dom.modalModelSelect.appendChild(opt);
-      });
-      const valid = list.some(m => m.id === selectedModel);
-      dom.modalModelSelect.value = valid ? selectedModel : list[0].id;
-      dom.customModelBox.classList.toggle('hidden', dom.modalModelSelect.value !== '__custom__');
-    }
-
-    function selectModalProvider(prov) {
-      dom.providerValue.value = prov;
-      dom.providerButtons.forEach(btn => {
-        const active = btn.dataset.provider === prov;
-        btn.className = active
-          ? 'prov-btn py-2 px-2.5 rounded-[6px] border border-pine bg-pine text-paper text-xs font-medium transition'
-          : 'prov-btn py-2 px-2.5 rounded-[6px] border border-line bg-paper hover:bg-surface text-ink text-xs font-medium transition';
-      });
-      dom.apiKeyInput.placeholder = PROVIDERS[prov].placeholder;
-      dom.apiKeyInput.value = state.keys[prov] || '';
-      const preselect = prov === state.provider ? state.model : PROVIDERS[prov].models[0].id;
-      populateModalModels(prov, preselect);
-    }
-
-    function openSettingsModal() {
-      dom.customModelInput.value = state.customModel || '';
+    // =========================================================================
+    // 7. Modals & Event Wiring
+    // =========================================================================
+    function openSettingsModal(initialTab = 'general') {
       selectModalProvider(state.provider);
-      syncNotificationToggleUI();
-      applySuiteVisuals();
-      dom.settingsModal.classList.remove('hidden');
-      dom.settingsModal.classList.add('flex');
-      setTimeout(() => dom.apiKeyInput.focus(), 30);
+      document.getElementById('suite-name-input').value = state.suite.name || '';
+      document.getElementById('suite-accent-select').value = state.suite.accent || '#1E3A2F';
+      document.getElementById('suite-greeting-input').value = state.suite.greeting || '';
+      document.getElementById('suite-subtitle-input').value = state.suite.subtitle || '';
+      document.getElementById('suite-system-input').value = state.suite.systemPrompt || '';
+      updateNotificationStatusLabel();
+      switchSettingsTab(initialTab);
+      document.getElementById('settings-modal').classList.remove('hidden');
     }
 
     function closeSettingsModal() {
-      dom.settingsModal.classList.add('hidden');
-      dom.settingsModal.classList.remove('flex');
-      dom.apiKeyInput.type = 'password';
+      document.getElementById('settings-modal').classList.add('hidden');
     }
 
-    function selectSuiteTheme(theme) {
-      dom.suiteThemeVal.value = theme;
-      dom.suiteThemeBtns.forEach(btn => {
-        const active = btn.dataset.theme === theme;
-        btn.className = active
-          ? 'suite-theme-btn py-1.5 px-2 rounded-[6px] border border-pine bg-pine text-paper text-xs font-medium transition'
-          : 'suite-theme-btn py-1.5 px-2 rounded-[6px] border border-line bg-paper hover:bg-surface text-ink text-xs font-medium transition';
+    function switchSettingsTab(tab) {
+      const isGen = tab === 'general';
+      document.getElementById('panel-general').classList.toggle('hidden', !isGen);
+      document.getElementById('panel-suite').classList.toggle('hidden', isGen);
+
+      const genBtn = document.getElementById('tab-general-btn');
+      const suiteBtn = document.getElementById('tab-suite-btn');
+      genBtn.classList.toggle('border-[var(--accent)]', isGen);
+      genBtn.classList.toggle('text-[var(--text-main)]', isGen);
+      genBtn.classList.toggle('border-transparent', !isGen);
+      genBtn.classList.toggle('text-[var(--text-muted)]', !isGen);
+
+      suiteBtn.classList.toggle('border-[var(--accent)]', !isGen);
+      suiteBtn.classList.toggle('text-[var(--text-main)]', !isGen);
+      suiteBtn.classList.toggle('border-transparent', isGen);
+      suiteBtn.classList.toggle('text-[var(--text-muted)]', isGen);
+    }
+
+    function bindEvents() {
+      // Language toggle
+      document.getElementById('lang-de').addEventListener('click', () => {
+        state.lang = 'de';
+        saveState();
+        applyTranslations();
+        renderMessages();
       });
-    }
-
-    function selectSuiteAccent(accent, hover) {
-      dom.suiteAccentVal.value = accent;
-      dom.suiteAccentHoverVal.value = hover;
-      dom.suiteAccentBtns.forEach(btn => {
-        const active = btn.dataset.accent.toLowerCase() === accent.toLowerCase();
-        btn.classList.toggle('border-ink', active);
-        btn.classList.toggle('border-transparent', !active);
+      document.getElementById('lang-en').addEventListener('click', () => {
+        state.lang = 'en';
+        saveState();
+        applyTranslations();
+        renderMessages();
       });
-    }
 
-    function openSuiteModal() {
-      closeSettingsModal();
-      const s = state.suite;
-      dom.suiteAppName.value = s.appName || '';
-      dom.suiteHeading.value = s.heading || '';
-      dom.suiteSubtext.value = s.subtext || '';
-      dom.suitePersona.value = s.persona || '';
-      selectSuiteTheme(s.theme || 'paper');
-      selectSuiteAccent(s.accent || DEFAULT_SUITE.accent, s.accentHover || DEFAULT_SUITE.accentHover);
-      dom.suiteModal.classList.remove('hidden');
-      dom.suiteModal.classList.add('flex');
-      setTimeout(() => dom.suiteAppName.focus(), 30);
-    }
+      // New Chat
+      document.getElementById('new-chat-btn').addEventListener('click', () => {
+        state.messages = [];
+        hideError();
+        renderMessages();
+      });
 
-    function closeSuiteModal() {
-      dom.suiteModal.classList.add('hidden');
-      dom.suiteModal.classList.remove('flex');
-    }
+      // Settings Open/Close
+      document.getElementById('settings-btn').addEventListener('click', () => openSettingsModal('general'));
+      document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
+      document.getElementById('cancel-settings-btn').addEventListener('click', closeSettingsModal);
+      document.getElementById('tab-general-btn').addEventListener('click', () => switchSettingsTab('general'));
+      document.getElementById('tab-suite-btn').addEventListener('click', () => switchSettingsTab('suite'));
 
-    function resetToDefaultKvall() {
-      state.suite = { ...DEFAULT_SUITE };
-      saveState();
-      applySuiteVisuals();
-      applyLanguage();
-      syncHeaderAndStatus();
-      closeSuiteModal();
-      showToast(t().suiteResetToast);
-    }
+      // Provider Pills in Modal
+      document.querySelectorAll('.provider-pill').forEach((btn) => {
+        btn.addEventListener('click', () => selectModalProvider(btn.dataset.provider));
+      });
 
-    function setLanguage(lang) {
-      if (lang !== 'de' && lang !== 'en') return;
-      state.lang = lang;
-      saveState();
-      applyLanguage();
-      syncHeaderAndStatus();
-      renderMessages();
-      if (!dom.settingsModal.classList.contains('hidden')) {
-        populateModalModels(dom.providerValue.value, dom.modalModelSelect.value);
-      }
-    }
+      // Clear Key
+      document.getElementById('clear-key-btn').addEventListener('click', () => {
+        state.keys[modalProvider] = '';
+        document.getElementById('modal-key-input').value = '';
+        saveState();
+        syncKeyDotAndOnboarding();
+      });
 
-    dom.langDeBtn.addEventListener('click', () => setLanguage('de'));
-    dom.langEnBtn.addEventListener('click', () => setLanguage('en'));
+      // Notification Toggle & Test
+      document.getElementById('notif-toggle').addEventListener('change', async (e) => {
+        if (e.target.checked) {
+          if (!('Notification' in window)) {
+            e.target.checked = false;
+            return;
+          }
+          const perm = await Notification.requestPermission();
+          if (perm === 'granted') {
+            state.notificationsEnabled = true;
+            saveState();
+            updateNotificationStatusLabel();
+            showSystemNotification(t('notifTestTitle'), t('notifTestBody'));
+          } else {
+            state.notificationsEnabled = false;
+            e.target.checked = false;
+            saveState();
+            updateNotificationStatusLabel();
+          }
+        } else {
+          state.notificationsEnabled = false;
+          saveState();
+          updateNotificationStatusLabel();
+        }
+      });
 
-    dom.promptInput.addEventListener('input', () => {
-      dom.promptInput.style.height = 'auto';
-      dom.promptInput.style.height = `${Math.min(dom.promptInput.scrollHeight, 176)}px`;
-    });
+      document.getElementById('test-notif-btn').addEventListener('click', async () => {
+        if (!('Notification' in window)) return;
+        if (Notification.permission !== 'granted') {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') {
+            updateNotificationStatusLabel();
+            return;
+          }
+        }
+        state.notificationsEnabled = true;
+        saveState();
+        updateNotificationStatusLabel();
+        showSystemNotification(t('notifTestTitle'), t('notifTestBody'));
+      });
 
-    dom.promptInput.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
+      // Reset Suite
+      document.getElementById('reset-suite-btn').addEventListener('click', () => {
+        state.suite = {
+          enabled: false,
+          name: '',
+          accent: '#1E3A2F',
+          greeting: '',
+          subtitle: '',
+          systemPrompt: ''
+        };
+        document.getElementById('suite-name-input').value = '';
+        document.getElementById('suite-accent-select').value = '#1E3A2F';
+        document.getElementById('suite-greeting-input').value = '';
+        document.getElementById('suite-subtitle-input').value = '';
+        document.getElementById('suite-system-input').value = '';
+        saveState();
+        applyTranslations();
+      });
+
+      // Save Settings
+      document.getElementById('save-settings-btn').addEventListener('click', () => {
+        state.provider = modalProvider;
+        const cleanKey = sanitizeAsciiKey(document.getElementById('modal-key-input').value);
+        state.keys[modalProvider] = cleanKey;
+        state.models[modalProvider] = document.getElementById('modal-model-select').value;
+
+        const sName = document.getElementById('suite-name-input').value.trim();
+        const sAccent = document.getElementById('suite-accent-select').value;
+        const sGreeting = document.getElementById('suite-greeting-input').value.trim();
+        const sSubtitle = document.getElementById('suite-subtitle-input').value.trim();
+        const sSystem = document.getElementById('suite-system-input').value.trim();
+
+        const hasCustom = Boolean(sName || sGreeting || sSubtitle || sSystem || sAccent !== '#1E3A2F');
+        state.suite = {
+          enabled: hasCustom,
+          name: sName,
+          accent: sAccent,
+          greeting: sGreeting,
+          subtitle: sSubtitle,
+          systemPrompt: sSystem
+        };
+
+        if (state.provider === 'openrouter') {
+          state.openrouterStats.lastModel = state.models.openrouter;
+          refreshOpenRouterKeyUsage();
+        }
+
+        saveState();
+        populateHeaderModels();
+        applyTranslations();
+        syncKeyDotAndOnboarding();
+        closeSettingsModal();
+      });
+
+      // Fullscreen Onboarding Save
+      document.getElementById('onb-save-btn').addEventListener('click', () => {
+        const prov = document.getElementById('onb-provider-select').value;
+        const cleanKey = sanitizeAsciiKey(document.getElementById('onb-key-input').value);
+        const errEl = document.getElementById('onb-error');
+
+        if (!cleanKey) {
+          errEl.textContent = t('onbMissing');
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        errEl.classList.add('hidden');
+        state.provider = prov;
+        state.keys[prov] = cleanKey;
+        if (prov === 'openrouter') {
+          state.openrouterStats.lastModel = state.models.openrouter;
+          refreshOpenRouterKeyUsage();
+        }
+        saveState();
+        populateHeaderModels();
+        applyTranslations();
+        syncKeyDotAndOnboarding();
+      });
+
+      // Header Model Quick Switch
+      document.getElementById('header-model-select').addEventListener('change', (e) => {
+        const [prov, modelId] = e.target.value.split('::');
+        if (prov && modelId) {
+          state.provider = prov;
+          state.models[prov] = modelId;
+          if (prov === 'openrouter') {
+            state.openrouterStats.lastModel = modelId;
+          }
+          saveState();
+          updateOpenRouterStatsUI();
+          syncKeyDotAndOnboarding();
+        }
+      });
+
+      // Composer Submit & Auto-Resize
+      const promptInput = document.getElementById('prompt-input');
+      promptInput.addEventListener('input', () => {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+      });
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSend();
+        }
+      });
+
+      document.getElementById('composer-form').addEventListener('submit', (e) => {
         e.preventDefault();
         handleSend();
-      }
-    });
+      });
 
-    dom.composerForm.addEventListener('submit', e => {
-      e.preventDefault();
-      handleSend();
-    });
+      document.getElementById('error-close-btn').addEventListener('click', hideError);
 
-    dom.newChatBtn.addEventListener('click', () => {
-      if (state.busy) return;
-      state.messages = [];
-      saveState();
-      renderMessages();
-      dom.promptInput.focus();
-    });
+      // Mobile Web-App Tutorial Modal
+      document.getElementById('open-webapp-tutorial-btn').addEventListener('click', () => {
+        document.getElementById('webapp-tutorial-modal').classList.remove('hidden');
+      });
+      document.getElementById('close-tut-btn').addEventListener('click', () => {
+        document.getElementById('webapp-tutorial-modal').classList.add('hidden');
+      });
+      document.getElementById('tut-done-btn').addEventListener('click', () => {
+        document.getElementById('webapp-tutorial-modal').classList.add('hidden');
+      });
+    }
 
-    dom.headerSelect.addEventListener('change', e => {
-      const idx = e.target.value.indexOf(':');
-      if (idx === -1) return;
-      const nextProv = e.target.value.slice(0, idx);
-      const nextModel = e.target.value.slice(idx + 1);
-      state.provider = nextProv;
-      state.model = nextModel;
-      state.resolvedOpenRouterModel = '';
-      saveState();
-      syncHeaderAndStatus();
-      if (!hasKey()) {
-        openSettingsModal();
-      }
-    });
-
-    dom.openSettingsBtn.addEventListener('click', openSettingsModal);
-    dom.noticeOpenBtn.addEventListener('click', openSettingsModal);
-    dom.closeModalBtn.addEventListener('click', closeSettingsModal);
-    dom.cancelModalBtn.addEventListener('click', closeSettingsModal);
-
-    dom.settingsModal.addEventListener('click', e => {
-      if (e.target === dom.settingsModal) closeSettingsModal();
-    });
-
-    dom.providerButtons.forEach(btn => {
-      btn.addEventListener('click', () => selectModalProvider(btn.dataset.provider));
-    });
-
-    dom.modalModelSelect.addEventListener('change', () => {
-      dom.customModelBox.classList.toggle('hidden', dom.modalModelSelect.value !== '__custom__');
-    });
-
-    dom.toggleKeyBtn.addEventListener('click', () => {
-      dom.apiKeyInput.type = dom.apiKeyInput.type === 'password' ? 'text' : 'password';
-    });
-
-    dom.deleteKeyBtn.addEventListener('click', () => {
-      const prov = dom.providerValue.value;
-      state.keys[prov] = '';
-      dom.apiKeyInput.value = '';
-      saveState();
-      syncHeaderAndStatus();
-      showToast(t().keyDeletedToast(PROVIDERS[prov].label));
-    });
-
-    dom.notifToggleBtn.addEventListener('click', async () => {
-      const tr = t();
-      if (typeof Notification === 'undefined') {
-        showToast(tr.notifUnsupportedToast, 'error');
-        return;
-      }
-      if (state.desktopNotifications && Notification.permission === 'granted') {
-        state.desktopNotifications = false;
-        saveState();
-        syncNotificationToggleUI();
-        showToast(tr.notifDisabledToast);
-        return;
-      }
-      if (Notification.permission === 'granted') {
-        state.desktopNotifications = true;
-        saveState();
-        syncNotificationToggleUI();
-        showToast(tr.notifEnabledToast);
-        return;
-      }
-      if (Notification.permission === 'denied') {
-        state.desktopNotifications = false;
-        saveState();
-        syncNotificationToggleUI();
-        showToast(tr.notifDeniedToast, 'error');
-        return;
-      }
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        state.desktopNotifications = true;
-        saveState();
-        syncNotificationToggleUI();
-        showToast(tr.notifEnabledToast);
-      } else {
-        state.desktopNotifications = false;
-        saveState();
-        syncNotificationToggleUI();
-        showToast(tr.notifDeniedToast, 'error');
-      }
-    });
-
-    dom.openSuiteBtn.addEventListener('click', openSuiteModal);
-    dom.closeSuiteBtn.addEventListener('click', closeSuiteModal);
-    dom.cancelSuiteBtn.addEventListener('click', closeSuiteModal);
-    dom.resetSuiteBtn.addEventListener('click', resetToDefaultKvall);
-    dom.resetSuiteInlineBtn.addEventListener('click', resetToDefaultKvall);
-
-    dom.suiteModal.addEventListener('click', e => {
-      if (e.target === dom.suiteModal) closeSuiteModal();
-    });
-
-    dom.suiteThemeBtns.forEach(btn => {
-      btn.addEventListener('click', () => selectSuiteTheme(btn.dataset.theme));
-    });
-
-    dom.suiteAccentBtns.forEach(btn => {
-      btn.addEventListener('click', () => selectSuiteAccent(btn.dataset.accent, btn.dataset.hover));
-    });
-
-    dom.suiteForm.addEventListener('submit', e => {
-      e.preventDefault();
-      state.suite = {
-        enabled: true,
-        appName: dom.suiteAppName.value.trim(),
-        heading: dom.suiteHeading.value.trim(),
-        subtext: dom.suiteSubtext.value.trim(),
-        persona: dom.suitePersona.value.trim(),
-        theme: dom.suiteThemeVal.value || 'paper',
-        accent: dom.suiteAccentVal.value || DEFAULT_SUITE.accent,
-        accentHover: dom.suiteAccentHoverVal.value || DEFAULT_SUITE.accentHover
-      };
-      saveState();
-      applySuiteVisuals();
-      applyLanguage();
-      syncHeaderAndStatus();
-      closeSuiteModal();
-      showToast(t().suiteSavedToast);
-    });
-
-    dom.settingsForm.addEventListener('submit', e => {
-      e.preventDefault();
-      const prov = dom.providerValue.value;
-      const chosenModel = dom.modalModelSelect.value;
-      const customId = dom.customModelInput.value.trim();
-      const keyVal = dom.apiKeyInput.value.replace(/[^\x20-\x7E]/g, '').trim();
-
-      if (chosenModel === '__custom__' && !customId) {
-        showToast(t().invalidModelToast, 'error');
-        dom.customModelInput.focus();
-        return;
-      }
-
-      state.provider = prov;
-      state.keys[prov] = keyVal;
-      dom.apiKeyInput.value = keyVal;
-      state.resolvedOpenRouterModel = '';
-      if (chosenModel === '__custom__') {
-        state.model = '__custom__';
-        state.customModel = customId;
-      } else {
-        state.model = chosenModel;
-      }
-
-      saveState();
-      syncHeaderAndStatus();
-      if (prov === 'openrouter' && keyVal) {
-        refreshOpenRouterKeyUsage();
-      }
-      closeSettingsModal();
-      showToast(t().savedToast);
-    });
-
+    // =========================================================================
+    // 8. App Entry Point
+    // =========================================================================
     async function initApp() {
-      loadStateSync();
-      const idbData = await readIdbState();
-      if (idbData) {
-        const hadKeyBefore = hasKey();
-        applyParsedState(idbData);
-        if (!hadKeyBefore && hasKey()) {
-          saveState();
-        }
-      }
-      applySuiteVisuals();
-      applyLanguage();
-      syncNotificationToggleUI();
-      syncHeaderAndStatus();
+      await loadPersistedState();
+      bindEvents();
+      populateHeaderModels();
+      applyTranslations();
+      syncKeyDotAndOnboarding();
       renderMessages();
-      if (state.provider === 'openrouter' && hasKey()) {
+      if (state.keys.openrouter) {
         refreshOpenRouterKeyUsage();
       }
     }
