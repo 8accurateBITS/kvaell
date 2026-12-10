@@ -259,7 +259,7 @@
         </div>
         <div class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/75 flex flex-col justify-between">
           <span id="stat-label-model" class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Modell</span>
-          <span id="stat-val-model" class="text-xs font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">openrouter/auto</span>
+          <span id="stat-val-model" class="text-xs font-mono font-medium text-[var(--text-main)] mt-0.5 truncate">openrouter/free</span>
         </div>
       </div>
 
@@ -301,7 +301,7 @@
     </div>
   </footer>
 
-  <!-- Fullscreen Mandatory API-Key Onboarding Overlay (shown automatically when no API key is saved) -->
+  <!-- Fullscreen Mandatory API-Key Onboarding Overlay -->
   <div id="onboarding-overlay" class="hidden fixed inset-0 z-50 bg-[var(--bg-main)] flex flex-col justify-between overflow-y-auto p-5 sm:p-8 safe-top safe-bottom">
     <div class="max-w-md w-full mx-auto my-auto space-y-6">
       <div class="flex items-center gap-3">
@@ -365,13 +365,16 @@
         <button type="button" id="close-settings-btn" class="w-8 h-8 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-sm hover:bg-[var(--bg-card)]">✕</button>
       </div>
 
-      <!-- Tab Switcher (API & Mitteilungen / Kväll Suite) -->
-      <div class="px-5 pt-3 flex gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/50">
+      <!-- Tab Switcher (API & Mitteilungen / Kväll Suite / Eigene Features) -->
+      <div class="px-5 pt-3 flex gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/50">
         <button type="button" id="tab-general-btn" class="pb-2.5 px-1 text-xs font-medium border-b-2 border-[var(--accent)] text-[var(--text-main)]">
           API & Mitteilungen
         </button>
         <button type="button" id="tab-suite-btn" class="pb-2.5 px-1 text-xs font-medium border-b-2 border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]">
           Kväll Suite
+        </button>
+        <button type="button" id="tab-features-btn" class="pb-2.5 px-1 text-xs font-medium border-b-2 border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]">
+          Eigene Features
         </button>
       </div>
 
@@ -472,6 +475,63 @@
             </button>
           </div>
         </div>
+
+        <!-- TAB 3: Custom Features Builder -->
+        <div id="panel-features" class="hidden space-y-4">
+          <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div id="lbl-custom-feat-title" class="text-xs font-semibold text-[var(--text-main)]">Feature mit deiner API-Key-KI bauen</div>
+              <span id="feat-ai-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-[var(--border-subtle)] text-[var(--text-muted)]">KI-Generator</span>
+            </div>
+            <p id="lbl-custom-feat-desc" class="text-[11px] text-[var(--text-muted)]">
+              Beschreibe ein Feature oder eine Anzeigeverbesserung (z. B. Schnell-Prompt-Chips, Code-Prüfer oder Bild-Stil). Deine hinterlegte KI generiert das Feature und speichert es lokal.
+            </p>
+            <textarea
+              id="custom-feature-prompt"
+              rows="2"
+              placeholder="z. B. Füge einen Schnell-Button hinzu, der Code auf Fehler prüft und kompakt erklärt …"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]"
+            ></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span id="custom-feature-status" class="text-[11px] text-[var(--text-muted)] truncate"></span>
+              <button
+                type="button"
+                id="generate-feature-btn"
+                class="px-3.5 py-1.5 rounded-xl text-white text-xs font-medium shrink-0 transition disabled:opacity-40"
+                style="background-color: var(--accent);"
+              >
+                Feature erstellen
+              </button>
+            </div>
+          </div>
+
+          <!-- Display Preferences for Detected Code & Generated Images -->
+          <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white space-y-3">
+            <div id="lbl-media-display-heading" class="text-xs font-semibold text-[var(--text-main)]">Anzeige für erkannten Code & generierte Bilder</div>
+
+            <label class="flex items-center justify-between gap-3 text-xs">
+              <div>
+                <div id="lbl-code-enhance" class="font-medium text-[var(--text-main)]">Intelligente Code-Erkennung & Aktionen</div>
+                <div id="lbl-code-enhance-sub" class="text-[11px] text-[var(--text-muted)]">Erkennt Sprache automatisch, zeigt Header, Kopieren & Live-Vorschau für HTML/SVG/CSS/JS.</div>
+              </div>
+              <input type="checkbox" id="code-enhance-toggle" class="w-4 h-4 accent-[#1E3A2F] rounded cursor-pointer shrink-0" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 text-xs">
+              <div>
+                <div id="lbl-image-card-enhance" class="font-medium text-[var(--text-main)]">Angepasste Bild-Karten für generierte Bilder</div>
+                <div id="lbl-image-card-sub" class="text-[11px] text-[var(--text-muted)]">Zeigt generierte Bilder (Data-URLs & Bild-Markdown) in einer Karte mit Download & Zoom.</div>
+              </div>
+              <input type="checkbox" id="image-enhance-toggle" class="w-4 h-4 accent-[#1E3A2F] rounded cursor-pointer shrink-0" />
+            </label>
+          </div>
+
+          <!-- Active Custom Features List -->
+          <div class="space-y-2">
+            <div id="lbl-active-features" class="text-xs font-semibold text-[var(--text-main)]">Deine gespeicherten Suite-Features</div>
+            <div id="custom-features-list" class="space-y-2"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Modal Footer -->
@@ -507,6 +567,9 @@
             <li>Tippe oben rechts auf <strong>„Hinzufügen“</strong> und öffne Kväll über das neue App-Icon.</li>
             <li>Aktiviere anschließend in den Kväll-Einstellungen die <strong>Mitteilungen</strong>.</li>
           </ol>
+          <p id="tut-ios-note" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl p-2 mt-1.5">
+            Wichtig auf iOS: Mitteilungen und Vollbild ohne Adressleiste funktionieren nur über das Home-Bildschirm-Icon (iOS 16.4+) und nicht direkt im normalen Safari-Tab.
+          </p>
         </div>
 
         <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white space-y-1.5">
@@ -540,7 +603,6 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return '';
 
-        // Rounded background
         const r = 40;
         ctx.fillStyle = '#F4F3EF';
         ctx.beginPath();
@@ -622,6 +684,7 @@
     // =========================================================================
     const MODELS = {
       openrouter: [
+        { id: 'openrouter/free', name: 'OpenRouter Free (Kostenlos)' },
         { id: 'openrouter/auto', name: 'OpenRouter Auto (Beste Wahl)' },
         { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
         { id: 'anthropic/claude-sonnet-4', name: 'Claude Sonnet 4' },
@@ -637,7 +700,7 @@
         { id: 'gpt-4o', name: 'GPT-4o' }
       ],
       anthropic: [
-        { id: 'claude-3-5-sonnet-latest', name: 'Claude 3.5 Sonnet' },
+        { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4' },
         { id: 'claude-3-5-haiku-latest', name: 'Claude 3.5 Haiku' }
       ]
     };
@@ -646,567 +709,562 @@
       de: {
         newChat: 'Neu',
         settings: 'Einstellungen',
-        greetingTitle: 'Guten Abend.',
+        greetingMorning: 'Guten Morgen.',
+        greetingDay: 'Guten Tag.',
+        greetingEvening: 'Guten Abend.',
         greetingSubtitle: 'Ruhige, fokussierte KI-Gespräche – direkt über deinen eigenen API-Schlüssel.',
         webappTitle: 'Als Web-App auf dem Homescreen nutzen',
         webappSub: 'Vollbild & Mitteilungen aktivieren · Anleitung',
-        thinking: 'Kväll denkt nach …',
-        searchingModel: 'Sucht Modell...',
-        tokens: 'Tokens',
-        requests: 'Anfragen',
-        cost: 'Ausgaben',
-        model: 'Modell',
+        statTokens: 'Tokens',
+        statRequests: 'Anfragen',
+        statCost: 'Ausgaben',
+        statModel: 'Modell',
         placeholder: 'Nachricht an Kväll schreiben …',
         send: 'Senden',
+        thinking: 'Kväll denkt nach …',
+        copy: 'Kopieren',
+        copied: 'Kopiert',
+        preview: 'Vorschau',
+        hidePreview: 'Ausblenden',
+        expandPreview: 'Großansicht',
+        reloadPreview: 'Neu laden',
+        downloadImage: 'Speichern',
+        generatedImageLabel: 'Generiertes Bild',
+        detectedCodeLabel: 'Erkannter Code',
+        noCustomFeatures: 'Noch keine eigenen Suite-Features gespeichert.',
+        featCreating: 'KI entwirft Feature …',
+        featCreated: 'Feature erstellt & gespeichert.',
+        featNeedPrompt: 'Bitte beschreibe zuerst dein gewünschtes Feature.',
+        featNeedKey: 'Bitte hinterlege zuerst einen API-Key.',
+        customFeatTitle: 'Feature mit deiner API-Key-KI bauen',
+        featAiBadge: 'KI-Generator',
+        customFeatDesc: 'Beschreibe ein Feature oder eine Anzeigeverbesserung (z. B. Schnell-Prompt-Chips, Code-Prüfer oder Bild-Stil). Deine hinterlegte KI generiert das Feature und speichert es lokal.',
+        customFeatPlaceholder: 'z. B. Füge einen Schnell-Button hinzu, der Code auf Fehler prüft und kompakt erklärt …',
+        generateFeatBtn: 'Feature erstellen',
+        mediaDisplayHeading: 'Anzeige für erkannten Code & generierte Bilder',
+        codeEnhanceLabel: 'Intelligente Code-Erkennung & Aktionen',
+        codeEnhanceSub: 'Erkennt Sprache automatisch, zeigt Header, Kopieren & Live-Vorschau für HTML/SVG/CSS/JS.',
+        imageEnhanceLabel: 'Angepasste Bild-Karten für generierte Bilder',
+        imageEnhanceSub: 'Zeigt generierte Bilder (Data-URLs & Bild-Markdown) in einer Karte mit Download & Zoom.',
+        activeFeaturesLabel: 'Deine gespeicherten Suite-Features',
         onbTitle: 'Willkommen bei Kväll',
         onbSubtitle: 'Hinterlege deinen API-Key, um direkt zu starten.',
         onbProvider: 'KI-Anbieter',
-        onbKeyLabel: 'API-Schlüssel',
-        onbKeyHint: 'Dein Key wird lokal auf deinem Gerät gespeichert und niemals an Dritte übertragen.',
+        onbKey: 'API-Schlüssel',
+        onbHint: 'Dein Key wird lokal auf deinem Gerät gespeichert und niemals an Dritte übertragen.',
         onbSave: 'API-Key speichern & starten',
-        onbMissing: 'Bitte gib einen gültigen API-Schlüssel ein.',
+        onbErrorEmpty: 'Bitte gib einen gültigen API-Schlüssel ein.',
         modalTitle: 'Einstellungen',
         tabGeneral: 'API & Mitteilungen',
         tabSuite: 'Kväll Suite',
+        tabFeatures: 'Eigene Features',
         lblProvider: 'Anbieter wählen',
         lblApiKey: 'API-Schlüssel',
         clearKey: 'Löschen',
         lblModel: 'Modell',
-        lblNotifTitle: 'Desktop- & App-Mitteilungen',
-        lblNotifSub: 'Benachrichtigt dich auf PC & Web-App, sobald die KI fertig ist.',
-        testNotif: 'Test-Mitteilung senden',
-        notifActive: 'Status: Aktiv',
+        notifTitle: 'Desktop- & App-Mitteilungen',
+        notifSub: 'Benachrichtigt dich auf PC & Web-App, sobald die KI fertig ist.',
+        notifActive: 'Status: Aktiviert',
         notifInactive: 'Status: Inaktiv',
         notifDenied: 'Status: Im Browser blockiert',
+        notifUnsupported: 'Status: Nicht unterstützt',
+        notifTestBtn: 'Test-Mitteilung senden',
+        notifDoneTitle: 'Antwort bereit',
+        notifDoneBody: 'Die KI hat ihre Antwort fertiggestellt.',
+        notifReadyTitle: 'Mitteilungen aktiv',
+        notifReadyBody: 'Kväll benachrichtigt dich jetzt, sobald die KI fertig ist.',
+        notifTestTitle: 'Kväll Test-Mitteilung',
+        notifTestBody: 'Mitteilungen funktionieren auf diesem Gerät.',
+        iosNeedsHomescreen: 'Auf iOS bitte zuerst über „Teilen → Zum Home-Bildschirm“ öffnen.',
+        iosNeedsGesture: 'Mitteilungs-Berechtigung wurde vom Browser abgelehnt.',
         suiteDesc: 'Gestalte deine eigene Version von Kväll. Deine Anpassungen werden dauerhaft lokal gespeichert und beim nächsten Start automatisch geladen.',
-        lblSuiteName: 'App-Name',
-        lblSuiteAccent: 'Akzentfarbe',
-        lblSuiteGreeting: 'Begrüßungstitel',
-        lblSuiteSubtitle: 'Untertitel',
-        lblSuiteSystem: 'Eigene System-Anweisung (Persona)',
-        resetSuite: 'Zurück zur Standard-Version',
+        suiteName: 'App-Name',
+        suiteAccent: 'Akzentfarbe',
+        suiteGreeting: 'Begrüßungstitel',
+        suiteSubtitle: 'Untertitel',
+        suiteSystem: 'Eigene System-Anweisung (Persona)',
+        suiteReset: 'Zurück zur Standard-Version',
         cancel: 'Abbrechen',
         save: 'Speichern',
-        copy: 'Kopieren',
-        copied: 'Kopiert',
-        notifReadyTitle: 'Kväll ist fertig',
-        notifReadyBody: 'Deine KI-Antwort liegt bereit.',
-        notifTestTitle: 'Kväll Mitteilungen aktiv',
-        notifTestBody: 'So wirst du benachrichtigt, sobald eine Antwort fertig ist.',
         tutTitle: 'Kväll als Web-App installieren',
         tutIntro: 'Auf deinem Homescreen läuft Kväll im echten Vollbild ohne Browserleiste und kann dir Mitteilungen senden, sobald eine Antwort fertig ist.',
         tutIosHeading: 'iPhone & iPad (Safari)',
         tutIosSteps: '<li>Tippe unten in Safari auf das <strong>Teilen-Symbol</strong> (Quadrat mit Pfeil nach oben).</li><li>Scrolle nach unten und wähle <strong>„Zum Home-Bildschirm“</strong>.</li><li>Tippe oben rechts auf <strong>„Hinzufügen“</strong> und öffne Kväll über das neue App-Icon.</li><li>Aktiviere anschließend in den Kväll-Einstellungen die <strong>Mitteilungen</strong>.</li>',
+        tutIosNote: 'Wichtig auf iOS: Mitteilungen und Vollbild ohne Adressleiste funktionieren nur über das Home-Bildschirm-Icon (iOS 16.4+) und nicht direkt im normalen Safari-Tab.',
         tutAndroidHeading: 'Android (Chrome)',
         tutAndroidSteps: '<li>Tippe oben rechts auf das <strong>Dreipunkt-Menü (⋮)</strong>.</li><li>Wähle <strong>„Zum Startbildschirm hinzufügen“</strong> oder <strong>„App installieren“</strong>.</li><li>Bestätige und öffne Kväll vom Startbildschirm, um App-Mitteilungen zu nutzen.</li>',
         tutDone: 'Verstanden',
-        systemLangInstruction: 'WICHTIG: Antworte IMMER auf Deutsch, unabhängig davon, in welcher Sprache der Nutzer schreibt.'
+        missingKeyError: 'Bitte hinterlege zuerst einen API-Schlüssel in den Einstellungen.'
       },
       en: {
         newChat: 'New',
         settings: 'Settings',
-        greetingTitle: 'Good evening.',
+        greetingMorning: 'Good morning.',
+        greetingDay: 'Good afternoon.',
+        greetingEvening: 'Good evening.',
         greetingSubtitle: 'Calm, focused AI conversations — powered directly by your own API key.',
         webappTitle: 'Use as a Web App on your Home Screen',
         webappSub: 'Enable fullscreen & notifications · Guide',
-        thinking: 'Kväll is thinking …',
-        searchingModel: 'Selecting model...',
-        tokens: 'Tokens',
-        requests: 'Requests',
-        cost: 'Spend',
-        model: 'Model',
+        statTokens: 'Tokens',
+        statRequests: 'Requests',
+        statCost: 'Spend',
+        statModel: 'Model',
         placeholder: 'Write a message to Kväll …',
         send: 'Send',
+        thinking: 'Kväll is thinking …',
+        copy: 'Copy',
+        copied: 'Copied',
+        preview: 'Preview',
+        hidePreview: 'Hide',
+        expandPreview: 'Expand',
+        reloadPreview: 'Reload',
+        downloadImage: 'Save',
+        generatedImageLabel: 'Generated Image',
+        detectedCodeLabel: 'Detected Code',
+        noCustomFeatures: 'No custom Suite features saved yet.',
+        featCreating: 'AI is building feature …',
+        featCreated: 'Feature created & saved.',
+        featNeedPrompt: 'Please describe the feature you want first.',
+        featNeedKey: 'Please save an API key first.',
+        customFeatTitle: 'Build a feature with your API-key AI',
+        featAiBadge: 'AI Generator',
+        customFeatDesc: 'Describe a feature or display enhancement (e.g. quick prompt chips, code reviewer, or image style). Your configured AI generates and saves it locally.',
+        customFeatPlaceholder: 'e.g. Add a quick button that checks code for bugs and explains fixes concisely …',
+        generateFeatBtn: 'Create Feature',
+        mediaDisplayHeading: 'Display for detected code & generated images',
+        codeEnhanceLabel: 'Smart code detection & actions',
+        codeEnhanceSub: 'Automatically detects language, shows header, copy & live preview for HTML/SVG/CSS/JS.',
+        imageEnhanceLabel: 'Custom image cards for generated images',
+        imageEnhanceSub: 'Displays generated images (data URLs & image markdown) in a card with download & zoom.',
+        activeFeaturesLabel: 'Your saved Suite features',
         onbTitle: 'Welcome to Kväll',
         onbSubtitle: 'Enter your API key to get started right away.',
         onbProvider: 'AI Provider',
-        onbKeyLabel: 'API Key',
-        onbKeyHint: 'Your key is stored locally on your device and never sent to third parties.',
+        onbKey: 'API Key',
+        onbHint: 'Your key is stored locally on your device and never sent to any third party.',
         onbSave: 'Save API Key & Start',
-        onbMissing: 'Please enter a valid API key.',
+        onbErrorEmpty: 'Please enter a valid API key.',
         modalTitle: 'Settings',
         tabGeneral: 'API & Notifications',
         tabSuite: 'Kväll Suite',
-        lblProvider: 'Choose Provider',
+        tabFeatures: 'Custom Features',
+        lblProvider: 'Select Provider',
         lblApiKey: 'API Key',
         clearKey: 'Clear',
         lblModel: 'Model',
-        lblNotifTitle: 'Desktop & App Notifications',
-        lblNotifSub: 'Notifies you on PC & Web App as soon as the AI finishes.',
-        testNotif: 'Send test notification',
+        notifTitle: 'Desktop & App Notifications',
+        notifSub: 'Notifies you on PC & Web App as soon as the AI finishes thinking.',
         notifActive: 'Status: Enabled',
-        notifInactive: 'Status: Disabled',
+        notifInactive: 'Status: Inactive',
         notifDenied: 'Status: Blocked in browser',
-        suiteDesc: 'Build your own version of Kväll. Your customizations are saved locally and loaded automatically next time.',
-        lblSuiteName: 'App Name',
-        lblSuiteAccent: 'Accent Color',
-        lblSuiteGreeting: 'Greeting Title',
-        lblSuiteSubtitle: 'Subtitle',
-        lblSuiteSystem: 'Custom System Instruction (Persona)',
-        resetSuite: 'Reset to Standard Version',
+        notifUnsupported: 'Status: Not supported',
+        notifTestBtn: 'Send test notification',
+        notifDoneTitle: 'Response ready',
+        notifDoneBody: 'The AI has finished generating its response.',
+        notifReadyTitle: 'Notifications enabled',
+        notifReadyBody: 'Kväll will now notify you as soon as the AI finishes.',
+        notifTestTitle: 'Kväll Test Notification',
+        notifTestBody: 'Notifications are working on this device.',
+        iosNeedsHomescreen: 'On iOS, please open via “Share → Add to Home Screen” first.',
+        iosNeedsGesture: 'Notification permission was declined by the browser.',
+        suiteDesc: 'Customize your own version of Kväll. Your changes are saved permanently on your device and loaded automatically next time.',
+        suiteName: 'App Name',
+        suiteAccent: 'Accent Color',
+        suiteGreeting: 'Greeting Title',
+        suiteSubtitle: 'Subtitle',
+        suiteSystem: 'Custom System Instruction (Persona)',
+        suiteReset: 'Reset to Standard Version',
         cancel: 'Cancel',
         save: 'Save',
-        copy: 'Copy',
-        copied: 'Copied',
-        notifReadyTitle: 'Kväll finished',
-        notifReadyBody: 'Your AI response is ready.',
-        notifTestTitle: 'Kväll notifications active',
-        notifTestBody: 'You will be notified here whenever a response finishes.',
         tutTitle: 'Install Kväll as a Web App',
-        tutIntro: 'On your home screen, Kväll runs in true fullscreen without browser bars and can notify you as soon as a response is ready.',
+        tutIntro: 'On your Home Screen, Kväll runs fullscreen without browser bars and can send notifications when a response is ready.',
         tutIosHeading: 'iPhone & iPad (Safari)',
-        tutIosSteps: '<li>Tap the <strong>Share icon</strong> at the bottom of Safari (square with upward arrow).</li><li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li><li>Tap <strong>"Add"</strong> in the top right and launch Kväll from the new icon.</li><li>Then enable <strong>Notifications</strong> inside Kväll settings.</li>',
+        tutIosSteps: '<li>Tap the <strong>Share icon</strong> at the bottom of Safari.</li><li>Scroll down and choose <strong>“Add to Home Screen”</strong>.</li><li>Tap <strong>“Add”</strong> in the top right and launch Kväll from the new icon.</li><li>Then enable <strong>Notifications</strong> inside Kväll Settings.</li>',
+        tutIosNote: 'Important on iOS: Notifications and fullscreen mode require launching from the Home Screen icon (iOS 16.4+), not inside a regular Safari tab.',
         tutAndroidHeading: 'Android (Chrome)',
-        tutAndroidSteps: '<li>Tap the <strong>three-dot menu (⋮)</strong> in the top right.</li><li>Select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</li><li>Confirm and open Kväll from your home screen to receive notifications.</li>',
+        tutAndroidSteps: '<li>Tap the <strong>three-dot menu (⋮)</strong> in the top right.</li><li>Select <strong>“Add to Home screen”</strong> or <strong>“Install app”</strong>.</li><li>Confirm and launch Kväll from your home screen to enable app notifications.</li>',
         tutDone: 'Got it',
-        systemLangInstruction: 'IMPORTANT: ALWAYS reply in English, regardless of what language the user writes in.'
+        missingKeyError: 'Please save an API key in Settings first.'
       }
     };
 
     const STORAGE_KEY = 'kvall_app_state_v3';
 
-    const state = {
+    let state = {
       lang: 'de',
       provider: 'openrouter',
-      keys: { openrouter: '', gemini: '', openai: '', anthropic: '' },
+      keys: {
+        openrouter: '',
+        gemini: '',
+        openai: '',
+        anthropic: ''
+      },
       models: {
-        openrouter: 'openrouter/auto',
+        openrouter: 'openrouter/free',
         gemini: 'gemini-2.5-flash',
         openai: 'gpt-4o-mini',
-        anthropic: 'claude-3-5-sonnet-latest'
-      },
-      openrouterStats: {
-        tokens: 0,
-        requests: 0,
-        cost: 0,
-        lastModel: 'openrouter/auto'
+        anthropic: 'claude-sonnet-4-20250514'
       },
       notificationsEnabled: false,
+      stats: {
+        tokens: 0,
+        requests: 0,
+        cost: 0
+      },
       suite: {
         enabled: false,
-        name: '',
+        name: 'Kväll',
         accent: '#1E3A2F',
         greeting: '',
         subtitle: '',
-        systemPrompt: ''
+        systemPrompt: '',
+        codeEnhance: true,
+        imageEnhance: true,
+        customFeatures: []
       },
-      messages: [],
-      isGenerating: false
+      messages: []
     };
 
-    let modalProvider = 'openrouter';
-
-    // =========================================================================
-    // 3. Multi-Layer Persistent Storage (localStorage + IndexedDB + Cookie + window.name)
-    // =========================================================================
-    function sanitizeAsciiKey(raw) {
-      if (!raw || typeof raw !== 'string') return '';
-      return raw.replace(/[^\x21-\x7E]/g, '').trim();
-    }
-
-    function openKvDb() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject(new Error('No IDB'));
-        const req = indexedDB.open('kvall_persist_db', 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
-    }
-
-    async function readIdbState() {
+    function loadState() {
       try {
-        const db = await openKvDb();
-        return await new Promise((resolve) => {
-          const tx = db.transaction('kv', 'readonly');
-          const store = tx.objectStore('kv');
-          const req = store.get(STORAGE_KEY);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
-      } catch (e) {
-        return null;
-      }
-    }
-
-    async function writeIdbState(payload) {
-      try {
-        const db = await openKvDb();
-        await new Promise((resolve) => {
-          const tx = db.transaction('kv', 'readwrite');
-          tx.objectStore('kv').put(payload, STORAGE_KEY);
-          tx.oncomplete = () => resolve();
-          tx.onerror = () => resolve();
-        });
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const mergedModels = { ...state.models, ...(parsed.models || {}) };
+          if (mergedModels.anthropic === 'claude-3-5-sonnet-latest') {
+            mergedModels.anthropic = 'claude-sonnet-4-20250514';
+          }
+          state = {
+            ...state,
+            ...parsed,
+            keys: { ...state.keys, ...(parsed.keys || {}) },
+            models: mergedModels,
+            stats: { ...state.stats, ...(parsed.stats || {}) },
+            suite: {
+              ...state.suite,
+              ...(parsed.suite || {}),
+              customFeatures: Array.isArray(parsed.suite?.customFeatures) ? parsed.suite.customFeatures : []
+            },
+            messages: []
+          };
+        }
       } catch (e) {}
     }
 
     function saveState() {
-      const serializable = {
-        lang: state.lang,
-        provider: state.provider,
-        keys: state.keys,
-        models: state.models,
-        openrouterStats: state.openrouterStats,
-        notificationsEnabled: state.notificationsEnabled,
-        suite: state.suite
-      };
-      const json = JSON.stringify(serializable);
-
-      try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
-      try { window.name = 'KVALL:' + json; } catch (e) {}
       try {
-        document.cookie = `${STORAGE_KEY}=${encodeURIComponent(json)}; path=/; max-age=31536000; SameSite=Lax`;
+        const toSave = { ...state, messages: [] };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
       } catch (e) {}
-      writeIdbState(serializable);
     }
 
-    function mergeLoadedData(data) {
-      if (!data || typeof data !== 'object') return;
-      if (data.lang === 'de' || data.lang === 'en') state.lang = data.lang;
-      if (data.provider && MODELS[data.provider]) state.provider = data.provider;
-      if (data.keys && typeof data.keys === 'object') {
-        for (const p of Object.keys(state.keys)) {
-          if (typeof data.keys[p] === 'string') {
-            state.keys[p] = sanitizeAsciiKey(data.keys[p]);
-          }
-        }
-      }
-      if (data.models && typeof data.models === 'object') {
-        Object.assign(state.models, data.models);
-      }
-      if (data.openrouterStats && typeof data.openrouterStats === 'object') {
-        Object.assign(state.openrouterStats, data.openrouterStats);
-      }
-      if (typeof data.notificationsEnabled === 'boolean') {
-        state.notificationsEnabled = data.notificationsEnabled;
-      }
-      if (data.suite && typeof data.suite === 'object') {
-        Object.assign(state.suite, data.suite);
-      }
-    }
-
-    async function loadPersistedState() {
-      let loaded = null;
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) loaded = JSON.parse(raw);
-      } catch (e) {}
-
-      if (!loaded) {
-        try {
-          if (window.name && window.name.startsWith('KVALL:')) {
-            loaded = JSON.parse(window.name.slice(6));
-          }
-        } catch (e) {}
-      }
-
-      if (!loaded) {
-        try {
-          const match = document.cookie.match(new RegExp('(?:^|; )' + STORAGE_KEY + '=([^;]*)'));
-          if (match) loaded = JSON.parse(decodeURIComponent(match[1]));
-        } catch (e) {}
-      }
-
-      if (!loaded) {
-        loaded = await readIdbState();
-      }
-
-      if (loaded) mergeLoadedData(loaded);
-    }
-
-    // =========================================================================
-    // 4. Helpers & UI Synchronization
-    // =========================================================================
     function t(key) {
       return (I18N[state.lang] && I18N[state.lang][key]) || I18N.de[key] || key;
-    }
-
-    function hasAnyKey() {
-      return Object.values(state.keys).some((k) => sanitizeAsciiKey(k).length > 0);
-    }
-
-    function hasCurrentKey() {
-      return sanitizeAsciiKey(state.keys[state.provider]).length > 0;
     }
 
     function currentModelId() {
       return state.models[state.provider] || MODELS[state.provider][0].id;
     }
 
+    function hasCurrentKey() {
+      return Boolean((state.keys[state.provider] || '').trim());
+    }
+
+    function hasAnyKey() {
+      return Object.values(state.keys).some((k) => Boolean((k || '').trim()));
+    }
+
     function formatNumber(n) {
       return Number(n || 0).toLocaleString(state.lang === 'de' ? 'de-DE' : 'en-US');
     }
 
-    function copyTextToClipboard(text, btnEl) {
-      const done = () => {
-        if (!btnEl) return;
-        const orig = btnEl.textContent;
-        btnEl.textContent = t('copied');
-        setTimeout(() => { btnEl.textContent = orig; }, 1400);
-      };
-
-      const fallback = () => {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        document.body.removeChild(ta);
-        done();
-      };
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(fallback);
-      } else {
-        fallback();
-      }
-    }
-
     function showError(msg) {
       const banner = document.getElementById('error-banner');
-      const text = document.getElementById('error-banner-text');
-      text.textContent = msg;
+      const textEl = document.getElementById('error-banner-text');
+      if (!banner || !textEl) return;
+      textEl.textContent = msg;
       banner.classList.remove('hidden');
     }
 
     function hideError() {
-      document.getElementById('error-banner').classList.add('hidden');
+      const banner = document.getElementById('error-banner');
+      if (banner) banner.classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text, btnEl) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (btnEl) {
+          const prev = btnEl.textContent;
+          btnEl.textContent = t('copied');
+          setTimeout(() => { btnEl.textContent = prev; }, 1500);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. Notifications (PC Desktop & Mobile Web-App)
+    // =========================================================================
+    function isIosDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function playSubtleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.03, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch (e) {}
     }
 
     async function showSystemNotification(title, body) {
-      if (!state.notificationsEnabled) return;
-      if (!('Notification' in window)) return;
-      if (Notification.permission !== 'granted') return;
-
-      const options = {
-        body,
-        icon: generatedPngIconUrl || undefined,
-        tag: 'kvall-response',
-        renotify: true
-      };
-
+      const iconUrl = generatedPngIconUrl || undefined;
       try {
-        if (swRegistration && swRegistration.showNotification) {
-          await swRegistration.showNotification(title, options);
-          return;
+        if (swRegistration && typeof swRegistration.showNotification === 'function') {
+          await swRegistration.showNotification(title, {
+            body,
+            icon: iconUrl,
+            badge: iconUrl,
+            tag: 'kvall-response',
+            renotify: true
+          });
+          return true;
+        }
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const n = new Notification(title, {
+            body,
+            icon: iconUrl,
+            tag: 'kvall-response'
+          });
+          n.onclick = () => {
+            try { window.focus(); } catch (e) {}
+            n.close();
+          };
+          return true;
         }
       } catch (e) {}
-
-      try {
-        const n = new Notification(title, options);
-        n.onclick = () => {
-          window.focus();
-          n.close();
-        };
-      } catch (e) {}
+      return false;
     }
 
-    function updateNotificationStatusLabel() {
+    function updateNotificationStatusUI() {
       const statusEl = document.getElementById('notif-status-text');
-      const toggle = document.getElementById('notif-toggle');
-      toggle.checked = !!state.notificationsEnabled;
+      const toggleEl = document.getElementById('notif-toggle');
+      if (!statusEl || !toggleEl) return;
 
       if (!('Notification' in window)) {
-        statusEl.textContent = t('notifInactive');
+        statusEl.textContent = isIosDevice() && !isStandaloneMode() ? t('iosNeedsHomescreen') : t('notifUnsupported');
+        toggleEl.checked = false;
         return;
       }
+
       if (Notification.permission === 'denied') {
         statusEl.textContent = t('notifDenied');
-      } else if (state.notificationsEnabled && Notification.permission === 'granted') {
-        statusEl.textContent = t('notifActive');
-      } else {
-        statusEl.textContent = t('notifInactive');
+        state.notificationsEnabled = false;
+        toggleEl.checked = false;
+        return;
+      }
+
+      toggleEl.checked = Boolean(state.notificationsEnabled && Notification.permission === 'granted');
+      statusEl.textContent = toggleEl.checked ? t('notifActive') : t('notifInactive');
+    }
+
+    async function requestAndEnableNotifications() {
+      const statusEl = document.getElementById('notif-status-text');
+      const toggleEl = document.getElementById('notif-toggle');
+
+      if (!('Notification' in window)) {
+        if (statusEl) statusEl.textContent = isIosDevice() && !isStandaloneMode() ? t('iosNeedsHomescreen') : t('notifUnsupported');
+        if (toggleEl) toggleEl.checked = false;
+        return false;
+      }
+
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          state.notificationsEnabled = true;
+          saveState();
+          updateNotificationStatusUI();
+          playSubtleChime();
+          await showSystemNotification(t('notifReadyTitle'), t('notifReadyBody'));
+          return true;
+        } else {
+          state.notificationsEnabled = false;
+          saveState();
+          updateNotificationStatusUI();
+          if (statusEl && perm !== 'denied') statusEl.textContent = t('iosNeedsGesture');
+          return false;
+        }
+      } catch (e) {
+        if (toggleEl) toggleEl.checked = false;
+        return false;
       }
     }
 
-    function applySuiteAndBranding() {
-      const isSuite = state.suite && state.suite.enabled;
-      const accent = isSuite && state.suite.accent ? state.suite.accent : '#1E3A2F';
-      document.documentElement.style.setProperty('--accent', accent);
+    async function notifyResponseReady(previewText) {
+      if (!state.notificationsEnabled) return;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const appTitle = (state.suite.enabled && state.suite.name.trim()) ? state.suite.name.trim() : 'Kväll';
+      const cleanSnippet = String(previewText || '').replace(/[#*`>\n]+/g, ' ').trim().slice(0, 90);
+      const body = cleanSnippet ? `${t('notifDoneBody')} (${cleanSnippet}…)` : t('notifDoneBody');
+      playSubtleChime();
+      await showSystemNotification(`${appTitle} · ${t('notifDoneTitle')}`, body);
+    }
 
+    // =========================================================================
+    // 4. UI Rendering, Language & Suite Application
+    // =========================================================================
+    function applySuiteAndLanguage() {
+      const isSuite = Boolean(state.suite.enabled);
       const appName = isSuite && state.suite.name.trim() ? state.suite.name.trim() : 'Kväll';
-      const rawLetter = appName.charAt(0).toUpperCase() || 'K';
-      const initial = encodeURIComponent(rawLetter);
-      const encAccent = encodeURIComponent(accent);
-      const favHref = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23F4F3EF' stroke='%23E6E4DF' stroke-width='2'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='38' fill='${encAccent}'%3E${initial}%3C/text%3E%3C/svg%3E`;
-      generatedPngIconUrl = generateBrandPngIcon(rawLetter, accent) || generatedPngIconUrl;
+      const accent = isSuite && state.suite.accent ? state.suite.accent : '#1E3A2F';
+      const firstLetter = appName.charAt(0).toUpperCase() || 'K';
 
-      const favEl = document.getElementById('favicon-link');
-      const appleEl = document.getElementById('apple-touch-icon-link');
-      if (favEl) favEl.href = favHref;
-      if (appleEl) appleEl.href = generatedPngIconUrl || favHref;
-
+      document.documentElement.style.setProperty('--accent', accent);
       document.title = appName;
       document.getElementById('brand-name').textContent = appName;
-      document.getElementById('suite-pill').classList.toggle('hidden', !isSuite);
+      document.querySelector('#brand-badge span').textContent = firstLetter;
+
+      const suitePill = document.getElementById('suite-pill');
+      if (isSuite) {
+        suitePill.classList.remove('hidden');
+      } else {
+        suitePill.classList.add('hidden');
+      }
+
+      // Update Favicon & Apple Touch Icon dynamically
+      const pngUrl = generateBrandPngIcon(firstLetter, accent);
+      if (pngUrl) {
+        generatedPngIconUrl = pngUrl;
+        const appleLink = document.getElementById('apple-touch-icon-link');
+        if (appleLink) appleLink.href = pngUrl;
+      }
+      const svgFavicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#F4F3EF" stroke="#E6E4DF" stroke-width="2"/><text x="32" y="45" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="38" fill="${accent}">${firstLetter}</text></svg>`)}`;
+      const favLink = document.getElementById('favicon-link');
+      if (favLink) favLink.href = svgFavicon;
+
+      // Language Switcher Buttons
+      const btnDe = document.getElementById('lang-de');
+      const btnEn = document.getElementById('lang-en');
+      if (state.lang === 'de') {
+        btnDe.className = 'px-2 py-1 text-xs font-medium rounded-lg transition bg-white text-[var(--text-main)] shadow-2xs';
+        btnEn.className = 'px-2 py-1 text-xs font-medium rounded-lg transition text-[var(--text-muted)] hover:text-[var(--text-main)]';
+      } else {
+        btnEn.className = 'px-2 py-1 text-xs font-medium rounded-lg transition bg-white text-[var(--text-main)] shadow-2xs';
+        btnDe.className = 'px-2 py-1 text-xs font-medium rounded-lg transition text-[var(--text-muted)] hover:text-[var(--text-main)]';
+      }
+
+      // Labels & Greeting (Time-based when not overridden by Suite)
+      document.getElementById('label-new-chat').textContent = t('newChat');
+      document.getElementById('label-settings').textContent = t('settings');
 
       const greetingEl = document.getElementById('greeting-title');
       const subtitleEl = document.getElementById('greeting-subtitle');
-      greetingEl.textContent = isSuite && state.suite.greeting.trim() ? state.suite.greeting.trim() : t('greetingTitle');
-      subtitleEl.textContent = isSuite && state.suite.subtitle.trim() ? state.suite.subtitle.trim() : t('greetingSubtitle');
-    }
+      const hour = new Date().getHours();
+      const timeGreetingKey = (hour >= 5 && hour < 11)
+        ? 'greetingMorning'
+        : (hour >= 11 && hour < 18)
+          ? 'greetingDay'
+          : 'greetingEvening';
 
-    function updateOpenRouterStatsUI() {
-      const bar = document.getElementById('openrouter-stats');
-      bar.classList.toggle('hidden', state.provider !== 'openrouter');
+      greetingEl.textContent = (isSuite && state.suite.greeting.trim()) ? state.suite.greeting.trim() : t(timeGreetingKey);
+      subtitleEl.textContent = (isSuite && state.suite.subtitle.trim()) ? state.suite.subtitle.trim() : t('greetingSubtitle');
 
-      document.getElementById('stat-label-tokens').textContent = t('tokens');
-      document.getElementById('stat-label-requests').textContent = t('requests');
-      document.getElementById('stat-label-cost').textContent = t('cost');
-      document.getElementById('stat-label-model').textContent = t('model');
-
-      document.getElementById('stat-val-tokens').textContent = formatNumber(state.openrouterStats.tokens);
-      document.getElementById('stat-val-requests').textContent = formatNumber(state.openrouterStats.requests);
-      document.getElementById('stat-val-cost').textContent = '$' + Number(state.openrouterStats.cost || 0).toFixed(4);
-
-      const modelEl = document.getElementById('stat-val-model');
-      if (state.isGenerating && state.provider === 'openrouter') {
-        modelEl.textContent = t('searchingModel');
-      } else {
-        modelEl.textContent = state.openrouterStats.lastModel || currentModelId();
-      }
-    }
-
-    async function refreshOpenRouterKeyUsage() {
-      const key = sanitizeAsciiKey(state.keys.openrouter);
-      if (!key) return;
-      try {
-        const res = await fetch('https://openrouter.ai/api/v1/key', {
-          headers: { Authorization: 'Bearer ' + key }
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        if (json && json.data && typeof json.data.usage === 'number') {
-          state.openrouterStats.cost = json.data.usage;
-          saveState();
-          updateOpenRouterStatsUI();
-        }
-      } catch (e) {}
-    }
-
-    function populateHeaderModels() {
-      const select = document.getElementById('header-model-select');
-      select.innerHTML = '';
-
-      const providerNames = {
-        openrouter: 'OpenRouter',
-        gemini: 'Gemini',
-        openai: 'OpenAI',
-        anthropic: 'Anthropic'
-      };
-
-      for (const [prov, list] of Object.entries(MODELS)) {
-        const group = document.createElement('optgroup');
-        group.label = providerNames[prov];
-        for (const m of list) {
-          const opt = document.createElement('option');
-          opt.value = `${prov}::${m.id}`;
-          opt.textContent = m.name;
-          if (state.provider === prov && currentModelId() === m.id) {
-            opt.selected = true;
-          }
-          group.appendChild(opt);
-        }
-        select.appendChild(group);
-      }
-    }
-
-    function populateModalModels(prov) {
-      const select = document.getElementById('modal-model-select');
-      select.innerHTML = '';
-      for (const m of MODELS[prov]) {
-        const opt = document.createElement('option');
-        opt.value = m.id;
-        opt.textContent = m.name;
-        if (state.models[prov] === m.id) opt.selected = true;
-        select.appendChild(opt);
-      }
-    }
-
-    function selectModalProvider(prov) {
-      modalProvider = prov;
-      document.querySelectorAll('.provider-pill').forEach((btn) => {
-        const active = btn.dataset.provider === prov;
-        btn.classList.toggle('border-[var(--accent)]', active);
-        btn.classList.toggle('bg-[var(--accent-soft)]', active);
-        btn.classList.toggle('text-[var(--accent)]', active);
-        btn.classList.toggle('border-[var(--border-subtle)]', !active);
-        btn.classList.toggle('bg-white', !active);
-      });
-      document.getElementById('modal-key-input').value = state.keys[prov] || '';
-      populateModalModels(prov);
-    }
-
-    function applyTranslations() {
-      const isDe = state.lang === 'de';
-      document.documentElement.lang = state.lang;
-
-      document.getElementById('lang-de').className = `px-2 py-1 text-xs font-medium rounded-lg transition ${isDe ? 'bg-white shadow-xs text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`;
-      document.getElementById('lang-en').className = `px-2 py-1 text-xs font-medium rounded-lg transition ${!isDe ? 'bg-white shadow-xs text-[var(--text-main)]' : 'text-[var(--text-muted)]'}`;
-
-      document.getElementById('label-new-chat').textContent = t('newChat');
-      document.getElementById('label-settings').textContent = t('settings');
       document.getElementById('webapp-hint-title').textContent = t('webappTitle');
       document.getElementById('webapp-hint-sub').textContent = t('webappSub');
-      document.getElementById('loading-text').textContent = t('thinking');
-      document.getElementById('prompt-input').placeholder = t('placeholder');
-      document.getElementById('label-send').textContent = t('send');
 
-      // Onboarding
+      document.getElementById('stat-label-tokens').textContent = t('statTokens');
+      document.getElementById('stat-label-requests').textContent = t('statRequests');
+      document.getElementById('stat-label-cost').textContent = t('statCost');
+      document.getElementById('stat-label-model').textContent = t('statModel');
+
+      document.getElementById('prompt-input').placeholder = t('placeholder').replace('Kväll', appName);
+      document.getElementById('label-send').textContent = t('send');
+      document.getElementById('loading-text').textContent = t('thinking').replace('Kväll', appName);
+
+      // Onboarding & Modal Labels
       document.getElementById('onb-title').textContent = t('onbTitle');
       document.getElementById('onb-subtitle').textContent = t('onbSubtitle');
       document.getElementById('onb-provider-label').textContent = t('onbProvider');
-      document.getElementById('onb-key-label').textContent = t('onbKeyLabel');
-      document.getElementById('onb-key-hint').textContent = t('onbKeyHint');
+      document.getElementById('onb-key-label').textContent = t('onbKey');
+      document.getElementById('onb-key-hint').textContent = t('onbHint');
       document.getElementById('onb-save-btn').textContent = t('onbSave');
 
-      // Modal
       document.getElementById('modal-title').textContent = t('modalTitle');
       document.getElementById('tab-general-btn').textContent = t('tabGeneral');
       document.getElementById('tab-suite-btn').textContent = t('tabSuite');
+      document.getElementById('tab-features-btn').textContent = t('tabFeatures');
       document.getElementById('lbl-provider').textContent = t('lblProvider');
       document.getElementById('lbl-api-key').textContent = t('lblApiKey');
       document.getElementById('clear-key-btn').textContent = t('clearKey');
       document.getElementById('lbl-model').textContent = t('lblModel');
-      document.getElementById('lbl-notif-title').textContent = t('lblNotifTitle');
-      document.getElementById('lbl-notif-sub').textContent = t('lblNotifSub');
-      document.getElementById('test-notif-btn').textContent = t('testNotif');
+      document.getElementById('lbl-notif-title').textContent = t('notifTitle');
+      document.getElementById('lbl-notif-sub').textContent = t('notifSub');
+      document.getElementById('test-notif-btn').textContent = t('notifTestBtn');
+
       document.getElementById('suite-desc').textContent = t('suiteDesc');
-      document.getElementById('lbl-suite-name').textContent = t('lblSuiteName');
-      document.getElementById('lbl-suite-accent').textContent = t('lblSuiteAccent');
-      document.getElementById('lbl-suite-greeting').textContent = t('lblSuiteGreeting');
-      document.getElementById('lbl-suite-subtitle').textContent = t('lblSuiteSubtitle');
-      document.getElementById('lbl-suite-system').textContent = t('lblSuiteSystem');
-      document.getElementById('reset-suite-btn').textContent = t('resetSuite');
+      document.getElementById('lbl-suite-name').textContent = t('suiteName');
+      document.getElementById('lbl-suite-accent').textContent = t('suiteAccent');
+      document.getElementById('lbl-suite-greeting').textContent = t('suiteGreeting');
+      document.getElementById('lbl-suite-subtitle').textContent = t('suiteSubtitle');
+      document.getElementById('lbl-suite-system').textContent = t('suiteSystem');
+      document.getElementById('reset-suite-btn').textContent = t('suiteReset');
       document.getElementById('cancel-settings-btn').textContent = t('cancel');
       document.getElementById('save-settings-btn').textContent = t('save');
 
-      // Tutorial Modal
+      // Custom Features Tab Labels
+      document.getElementById('lbl-custom-feat-title').textContent = t('customFeatTitle');
+      document.getElementById('feat-ai-badge').textContent = t('featAiBadge');
+      document.getElementById('lbl-custom-feat-desc').textContent = t('customFeatDesc');
+      document.getElementById('custom-feature-prompt').placeholder = t('customFeatPlaceholder');
+      document.getElementById('generate-feature-btn').textContent = t('generateFeatBtn');
+      document.getElementById('lbl-media-display-heading').textContent = t('mediaDisplayHeading');
+      document.getElementById('lbl-code-enhance').textContent = t('codeEnhanceLabel');
+      document.getElementById('lbl-code-enhance-sub').textContent = t('codeEnhanceSub');
+      document.getElementById('lbl-image-card-enhance').textContent = t('imageEnhanceLabel');
+      document.getElementById('lbl-image-card-sub').textContent = t('imageEnhanceSub');
+      document.getElementById('lbl-active-features').textContent = t('activeFeaturesLabel');
+
+      // Tutorial Modal Labels
       document.getElementById('tut-title').textContent = t('tutTitle');
       document.getElementById('tut-intro').textContent = t('tutIntro');
       document.getElementById('tut-ios-heading').textContent = t('tutIosHeading');
       document.getElementById('tut-ios-steps').innerHTML = t('tutIosSteps');
+      document.getElementById('tut-ios-note').textContent = t('tutIosNote');
       document.getElementById('tut-android-heading').textContent = t('tutAndroidHeading');
       document.getElementById('tut-android-steps').innerHTML = t('tutAndroidSteps');
       document.getElementById('tut-done-btn').textContent = t('tutDone');
 
-      applySuiteAndBranding();
-      updateOpenRouterStatsUI();
-      updateNotificationStatusLabel();
-    }
-
-    function syncKeyDotAndOnboarding() {
+      // Key status dot & Onboarding visibility
       const dot = document.getElementById('key-status-dot');
-      const ok = hasCurrentKey();
-      dot.classList.toggle('bg-emerald-500', ok);
-      dot.classList.toggle('bg-amber-500', !ok);
+      if (hasCurrentKey()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+      }
 
       const onboarding = document.getElementById('onboarding-overlay');
       if (!hasAnyKey()) {
@@ -1214,364 +1272,808 @@
       } else {
         onboarding.classList.add('hidden');
       }
+
+      populateModelSelectors();
+      updateTelemetryUI();
+      updateNotificationStatusUI();
+    }
+
+    function populateModelSelectors() {
+      const headerSelect = document.getElementById('header-model-select');
+      const modalSelect = document.getElementById('modal-model-select');
+      const list = MODELS[state.provider] || MODELS.openrouter;
+      const activeId = currentModelId();
+
+      [headerSelect, modalSelect].forEach((sel) => {
+        if (!sel) return;
+        sel.innerHTML = '';
+        list.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.name;
+          if (m.id === activeId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    function updateTelemetryUI() {
+      const statsBar = document.getElementById('openrouter-stats');
+      if (!statsBar) return;
+      if (state.provider === 'openrouter') {
+        statsBar.classList.remove('hidden');
+      } else {
+        statsBar.classList.add('hidden');
+      }
+      document.getElementById('stat-val-tokens').textContent = formatNumber(state.stats.tokens);
+      document.getElementById('stat-val-requests').textContent = formatNumber(state.stats.requests);
+      document.getElementById('stat-val-cost').textContent = '$' + Number(state.stats.cost || 0).toFixed(4);
+      document.getElementById('stat-val-model').textContent = currentModelId();
     }
 
     // =========================================================================
-    // 5. Message Rendering
+    // 5. Code Detection, Live Preview & Image Cards
     // =========================================================================
-    function renderMessages() {
-      const emptyEl = document.getElementById('empty-state');
-      const listEl = document.getElementById('messages-list');
-      const scrollEl = document.getElementById('chat-scroll');
-
-      if (state.messages.length === 0) {
-        emptyEl.classList.remove('hidden');
-        listEl.classList.add('hidden');
-        listEl.innerHTML = '';
-        return;
+    function detectCodeLanguage(code, explicitLang) {
+      const clean = (explicitLang || '').trim().toLowerCase();
+      if (clean) return clean;
+      const trimmed = (code || '').trim();
+      if (/^<!doctype html/i.test(trimmed) || /<html[\s>]/i.test(trimmed) || (/<(div|section|main|head|body|style|script)\b/i.test(trimmed) && /<\/[a-z]+>/i.test(trimmed))) {
+        return 'html';
       }
+      if (/^<svg[\s>]/i.test(trimmed)) return 'svg';
+      if (/^(import|export|const|let|var|function|async function|class)\s/m.test(trimmed) || /document\.(getElementById|querySelector)/.test(trimmed)) {
+        return 'javascript';
+      }
+      if (/^[.#@a-zA-Z0-9_-]+\s*\{[\s\S]*:[\s\S]*\}/m.test(trimmed) && !/function\s*\(/.test(trimmed)) {
+        return 'css';
+      }
+      if (/^(def |class |import |from .+ import )/m.test(trimmed)) return 'python';
+      if (/^\{[\s\S]*\}$/.test(trimmed) || /^\[[\s\S]*\]$/.test(trimmed)) return 'json';
+      return 'code';
+    }
 
-      emptyEl.classList.add('hidden');
-      listEl.classList.remove('hidden');
-      listEl.innerHTML = '';
+    function isPreviewableLanguage(lang) {
+      return ['html', 'htm', 'svg', 'css', 'js', 'javascript'].includes((lang || '').toLowerCase());
+    }
 
-      state.messages.forEach((msg) => {
-        const wrapper = document.createElement('div');
-        if (msg.role === 'user') {
-          wrapper.className = 'flex justify-end';
-          const bubble = document.createElement('div');
-          bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 bg-[var(--bg-card)] border border-[var(--border-subtle)] text-sm leading-relaxed whitespace-pre-wrap break-words';
-          bubble.textContent = msg.content;
-          wrapper.appendChild(bubble);
-        } else {
-          wrapper.className = 'space-y-2';
-          const content = document.createElement('div');
-          content.className = 'prose-kvall text-sm sm:text-[15px] text-[var(--text-main)] break-words';
-          if (window.marked) {
-            content.innerHTML = marked.parse(msg.content || '');
-          } else {
-            content.textContent = msg.content || '';
+    function buildPreviewHtmlDocument(code, lang) {
+      const l = (lang || '').toLowerCase();
+      const closeScript = '<' + '/script>';
+      const closeBody = '<' + '/body>';
+      const closeHtml = '<' + '/html>';
+
+      if (l === 'svg') {
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:16px;background:#ffffff;display:flex;align-items:center;justify-content:center;min-height:100vh;box-sizing:border-box;}svg{max-width:100%;height:auto;}</style></head><body>${code}${closeBody}${closeHtml}`;
+      }
+      if (l === 'css') {
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${code}</style></head><body><div class="preview-demo" style="font-family:Inter,sans-serif;padding:24px;"><h2>CSS Vorschau</h2><p>Beispiel-Absatz zur Darstellung deiner Stile.</p><button>Button</button></div>${closeBody}${closeHtml}`;
+      }
+      if (l === 'js' || l === 'javascript') {
+        const escapedCode = String(code || '').replace(/<\/script>/gi, '<\\/script>');
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Inter,sans-serif;padding:16px;margin:0;background:#ffffff;color:#181817;}pre{background:#F4F3EF;padding:10px;border-radius:8px;font-size:12px;overflow:auto;}</style></head><body><div id="app"></div><pre id="console-out"></pre><script>
+          const out = document.getElementById('console-out');
+          const log = (...args) => { out.textContent += args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' ') + '\\n'; };
+          console.log = log; console.error = log; console.warn = log;
+          try {
+            ${escapedCode}
+          } catch (err) {
+            log('Fehler: ' + err.message);
           }
+          if (!out.textContent && !document.getElementById('app').innerHTML) {
+            out.textContent = '✓ JavaScript erfolgreich ausgeführt.';
+          }
+        ${closeScript}${closeBody}${closeHtml}`;
+      }
+      return code;
+    }
 
-          content.querySelectorAll('pre code').forEach((block) => {
-            if (window.hljs) hljs.highlightElement(block);
-          });
+    function openExpandedCodePreview(code, lang) {
+      const existing = document.getElementById('kvall-code-preview-modal');
+      if (existing) existing.remove();
 
-          const actions = document.createElement('div');
-          actions.className = 'flex items-center gap-2 pt-0.5';
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] px-2 py-0.5 rounded-lg border border-transparent hover:border-[var(--border-subtle)] transition';
-          copyBtn.textContent = t('copy');
-          copyBtn.addEventListener('click', () => copyTextToClipboard(msg.content, copyBtn));
-          actions.appendChild(copyBtn);
-
-          wrapper.appendChild(content);
-          wrapper.appendChild(actions);
-        }
-        listEl.appendChild(wrapper);
+      const overlay = document.createElement('div');
+      overlay.id = 'kvall-code-preview-modal';
+      overlay.className = 'fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6';
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) overlay.remove();
       });
 
+      const modal = document.createElement('div');
+      modal.className = 'w-full max-w-4xl h-[82dvh] bg-[var(--bg-main)] border border-[var(--border-subtle)] rounded-3xl shadow-2xl flex flex-col overflow-hidden';
+
+      const header = document.createElement('div');
+      header.className = 'px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-card)] flex items-center justify-between gap-2';
+
+      const title = document.createElement('div');
+      title.className = 'text-xs font-mono uppercase tracking-wider text-[var(--text-main)]';
+      title.textContent = `${t('preview')} · ${lang}`;
+
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center gap-1.5';
+
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] bg-white text-xs font-medium hover:bg-[var(--bg-card)]';
+      reloadBtn.textContent = t('reloadPreview');
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'px-2.5 py-1 rounded-xl border border-[var(--border-subtle)] bg-white text-xs font-medium hover:bg-[var(--bg-card)]';
+      copyBtn.textContent = t('copy');
+      copyBtn.addEventListener('click', () => copyTextToClipboard(code, copyBtn));
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'w-7 h-7 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-xs hover:bg-[var(--bg-card)]';
+      closeBtn.textContent = '✕';
+      closeBtn.addEventListener('click', () => overlay.remove());
+
+      actions.appendChild(reloadBtn);
+      actions.appendChild(copyBtn);
+      actions.appendChild(closeBtn);
+      header.appendChild(title);
+      header.appendChild(actions);
+
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('sandbox', 'allow-scripts');
+      iframe.className = 'w-full flex-1 bg-white border-0';
+      iframe.srcdoc = buildPreviewHtmlDocument(code, lang);
+
+      reloadBtn.addEventListener('click', () => {
+        iframe.srcdoc = buildPreviewHtmlDocument(code, lang);
+      });
+
+      modal.appendChild(header);
+      modal.appendChild(iframe);
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+    }
+
+    function enhanceMessageContainer(container) {
+      // 1. Enhance Code Blocks
+      if (state.suite.codeEnhance !== false) {
+        const pres = container.querySelectorAll('pre');
+        pres.forEach((pre) => {
+          if (pre.dataset.enhanced === '1') return;
+          pre.dataset.enhanced = '1';
+
+          const codeEl = pre.querySelector('code');
+          if (!codeEl) return;
+          const rawCode = codeEl.textContent || '';
+          const classLang = (codeEl.className.match(/language-([a-zA-Z0-9_-]+)/) || [])[1] || '';
+          const lang = detectCodeLanguage(rawCode, classLang);
+
+          if (window.hljs) {
+            try { hljs.highlightElement(codeEl); } catch (e) {}
+          }
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'my-3 rounded-2xl border border-[var(--border-subtle)] bg-[#F6F6F3] overflow-hidden';
+
+          const toolbar = document.createElement('div');
+          toolbar.className = 'px-3.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/90 flex items-center justify-between gap-2';
+
+          const badge = document.createElement('span');
+          badge.className = 'text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]';
+          badge.textContent = `${t('detectedCodeLabel')} · ${lang}`;
+
+          const btnGroup = document.createElement('div');
+          btnGroup.className = 'flex items-center gap-1.5';
+
+          let previewBox = null;
+          let previewIframe = null;
+          if (isPreviewableLanguage(lang)) {
+            const prevBtn = document.createElement('button');
+            prevBtn.type = 'button';
+            prevBtn.className = 'px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-white text-[11px] font-medium text-[var(--text-main)] hover:bg-[var(--bg-card)] transition';
+            prevBtn.textContent = t('preview');
+
+            const expandBtn = document.createElement('button');
+            expandBtn.type = 'button';
+            expandBtn.className = 'px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-white text-[11px] font-medium text-[var(--text-main)] hover:bg-[var(--bg-card)] transition';
+            expandBtn.textContent = t('expandPreview');
+            expandBtn.addEventListener('click', () => openExpandedCodePreview(rawCode, lang));
+
+            prevBtn.addEventListener('click', () => {
+              if (previewBox && !previewBox.classList.contains('hidden')) {
+                previewBox.classList.add('hidden');
+                prevBtn.textContent = t('preview');
+              } else {
+                if (!previewBox) {
+                  previewBox = document.createElement('div');
+                  previewBox.className = 'border-t border-[var(--border-subtle)] bg-white';
+                  previewIframe = document.createElement('iframe');
+                  previewIframe.setAttribute('sandbox', 'allow-scripts');
+                  previewIframe.className = 'w-full h-64 border-0 bg-white';
+                  previewIframe.srcdoc = buildPreviewHtmlDocument(rawCode, lang);
+                  previewBox.appendChild(previewIframe);
+                  wrapper.appendChild(previewBox);
+                } else {
+                  previewIframe.srcdoc = buildPreviewHtmlDocument(rawCode, lang);
+                  previewBox.classList.remove('hidden');
+                }
+                prevBtn.textContent = t('hidePreview');
+              }
+            });
+
+            btnGroup.appendChild(prevBtn);
+            btnGroup.appendChild(expandBtn);
+          }
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-white text-[11px] font-medium text-[var(--text-main)] hover:bg-[var(--bg-card)] transition';
+          copyBtn.textContent = t('copy');
+          copyBtn.addEventListener('click', () => copyTextToClipboard(rawCode, copyBtn));
+          btnGroup.appendChild(copyBtn);
+
+          toolbar.appendChild(badge);
+          toolbar.appendChild(btnGroup);
+
+          pre.style.margin = '0';
+          pre.style.border = '0';
+          pre.style.borderRadius = '0';
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(toolbar);
+          wrapper.appendChild(pre);
+        });
+      }
+
+      // 2. Enhance Generated Images
+      if (state.suite.imageEnhance !== false) {
+        const imgs = container.querySelectorAll('img');
+        imgs.forEach((img) => {
+          if (img.dataset.enhanced === '1') return;
+          img.dataset.enhanced = '1';
+
+          const card = document.createElement('div');
+          card.className = 'my-3 rounded-2xl border border-[var(--border-subtle)] bg-white overflow-hidden shadow-2xs max-w-md';
+
+          const header = document.createElement('div');
+          header.className = 'px-3.5 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/80 flex items-center justify-between gap-2';
+
+          const label = document.createElement('span');
+          label.className = 'text-[11px] font-medium text-[var(--text-muted)] truncate';
+          label.textContent = img.alt || t('generatedImageLabel');
+
+          const dlBtn = document.createElement('a');
+          dlBtn.href = img.src;
+          dlBtn.download = 'kvall-image.png';
+          dlBtn.className = 'px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-white text-[11px] font-medium text-[var(--text-main)] hover:bg-[var(--bg-card)] shrink-0';
+          dlBtn.textContent = t('downloadImage');
+
+          header.appendChild(label);
+          header.appendChild(dlBtn);
+
+          img.className = 'w-full h-auto block cursor-zoom-in';
+          img.addEventListener('click', () => {
+            const zoomOverlay = document.createElement('div');
+            zoomOverlay.className = 'fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 cursor-zoom-out';
+            const fullImg = document.createElement('img');
+            fullImg.src = img.src;
+            fullImg.className = 'max-w-full max-h-[90dvh] rounded-2xl shadow-2xl';
+            zoomOverlay.appendChild(fullImg);
+            zoomOverlay.addEventListener('click', () => zoomOverlay.remove());
+            document.body.appendChild(zoomOverlay);
+          });
+
+          img.parentNode.insertBefore(card, img);
+          card.appendChild(header);
+          card.appendChild(img);
+        });
+      }
+    }
+
+    function appendMessageBubble(role, content, images = []) {
+      const emptyState = document.getElementById('empty-state');
+      const list = document.getElementById('messages-list');
+      emptyState.classList.add('hidden');
+      list.classList.remove('hidden');
+
+      const row = document.createElement('div');
+      row.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+      if (role === 'user') {
+        const bubble = document.createElement('div');
+        bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed bg-[var(--bg-card)] border border-[var(--border-subtle)] text-[var(--text-main)] whitespace-pre-wrap break-words';
+        bubble.textContent = content;
+        row.appendChild(bubble);
+      } else {
+        const bubble = document.createElement('div');
+        bubble.className = 'w-full max-w-full prose-kvall text-sm sm:text-[15px] text-[var(--text-main)] break-words';
+
+        let mdText = content || '';
+        if (Array.isArray(images) && images.length > 0) {
+          images.forEach((url, idx) => {
+            if (url && !mdText.includes(url)) {
+              mdText += `\n\n![${t('generatedImageLabel')} ${idx + 1}](${url})`;
+            }
+          });
+        }
+
+        if (window.marked) {
+          bubble.innerHTML = marked.parse(mdText);
+        } else {
+          bubble.textContent = mdText;
+        }
+        enhanceMessageContainer(bubble);
+        row.appendChild(bubble);
+      }
+
+      list.appendChild(row);
+      const scrollEl = document.getElementById('chat-scroll');
       scrollEl.scrollTop = scrollEl.scrollHeight;
     }
 
     // =========================================================================
-    // 6. AI Provider Requests
+    // 6. Custom Suite Features Rendering & AI Generator
     // =========================================================================
-    function buildSystemPrompt() {
-      const parts = [t('systemLangInstruction')];
-      if (state.suite && state.suite.enabled && state.suite.systemPrompt.trim()) {
+    function renderCustomFeaturesList() {
+      const container = document.getElementById('custom-features-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const features = state.suite.customFeatures || [];
+      if (features.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-xs text-[var(--text-muted)] p-3 rounded-xl border border-dashed border-[var(--border-subtle)] text-center';
+        empty.textContent = t('noCustomFeatures');
+        container.appendChild(empty);
+        return;
+      }
+
+      features.forEach((feat, index) => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl border border-[var(--border-subtle)] bg-white flex items-start justify-between gap-2';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+
+        const title = document.createElement('div');
+        title.className = 'text-xs font-semibold text-[var(--text-main)] truncate';
+        title.textContent = feat.title || `Feature #${index + 1}`;
+
+        const desc = document.createElement('div');
+        desc.className = 'text-[11px] text-[var(--text-muted)] mt-0.5 line-clamp-2';
+        desc.textContent = feat.instruction || '';
+
+        info.appendChild(title);
+        info.appendChild(desc);
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1 shrink-0';
+
+        if (feat.quickPrompt) {
+          const useBtn = document.createElement('button');
+          useBtn.type = 'button';
+          useBtn.className = 'px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[11px] font-medium';
+          useBtn.textContent = '↵';
+          useBtn.title = feat.quickPrompt;
+          useBtn.addEventListener('click', () => {
+            const input = document.getElementById('prompt-input');
+            input.value = feat.quickPrompt;
+            document.getElementById('settings-modal').classList.add('hidden');
+            input.focus();
+          });
+          actions.appendChild(useBtn);
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'px-2 py-1 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[11px] font-medium';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          state.suite.customFeatures.splice(index, 1);
+          saveState();
+          renderCustomFeaturesList();
+        });
+        actions.appendChild(delBtn);
+
+        card.appendChild(info);
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 7. API Calls (OpenRouter, Gemini, OpenAI, Anthropic)
+    // =========================================================================
+    function buildEffectiveSystemPrompt() {
+      const parts = [];
+      if (state.suite.enabled && state.suite.systemPrompt.trim()) {
         parts.push(state.suite.systemPrompt.trim());
+      }
+      if (Array.isArray(state.suite.customFeatures) && state.suite.customFeatures.length > 0) {
+        const featRules = state.suite.customFeatures
+          .map((f) => `- ${f.title}: ${f.instruction}`)
+          .join('\n');
+        parts.push('Aktive Kväll-Suite-Features:\n' + featRules);
       }
       return parts.join('\n\n');
     }
 
-    async function callProvider(history) {
-      const prov = state.provider;
-      const key = sanitizeAsciiKey(state.keys[prov]);
+    async function callProviderAPI(messagesArray, overrideSystem = null) {
+      const provider = state.provider;
+      const apiKey = (state.keys[provider] || '').trim();
       const model = currentModelId();
-      const sysPrompt = buildSystemPrompt();
 
-      if (!key) {
-        throw new Error(state.lang === 'de' ? 'Bitte hinterlege zuerst deinen API-Key.' : 'Please enter your API key first.');
+      if (!apiKey) {
+        throw new Error(t('missingKeyError'));
       }
 
-      if (prov === 'openrouter') {
+      const systemText = overrideSystem !== null ? overrideSystem : buildEffectiveSystemPrompt();
+
+      if (provider === 'openrouter') {
+        const apiMessages = [];
+        if (systemText) apiMessages.push({ role: 'system', content: systemText });
+        messagesArray.forEach((m) => apiMessages.push({ role: m.role, content: m.content }));
+
         const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
           headers: {
+            'Authorization': `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + key,
             'HTTP-Referer': window.location.origin || 'https://kvall.app',
-            'X-Title': 'Kvall'
+            'X-Title': 'Kväll'
           },
           body: JSON.stringify({
             model,
-            messages: [{ role: 'system', content: sysPrompt }, ...history]
+            messages: apiMessages
           })
         });
 
         const data = await res.json();
         if (!res.ok) {
-          throw new Error((data && data.error && data.error.message) || `OpenRouter HTTP ${res.status}`);
+          throw new Error(data?.error?.message || `OpenRouter HTTP ${res.status}`);
         }
 
-        const reply = data.choices?.[0]?.message?.content || '';
-        const usedTokens = data.usage?.total_tokens || 0;
-        const usedModel = data.model || model;
+        const choice = data.choices?.[0]?.message || {};
+        const text = choice.content || '';
+        const images = Array.isArray(choice.images)
+          ? choice.images.map((im) => im?.image_url?.url || im?.url).filter(Boolean)
+          : [];
 
-        state.openrouterStats.requests += 1;
-        state.openrouterStats.tokens += usedTokens;
-        state.openrouterStats.lastModel = usedModel;
-        if (data.usage && typeof data.usage.cost === 'number') {
-          state.openrouterStats.cost += data.usage.cost;
-        }
+        const usage = data.usage || {};
+        const totalTokens = Number(usage.total_tokens || ((usage.prompt_tokens || 0) + (usage.completion_tokens || 0)));
+        const cost = Number(usage.cost || 0);
+
+        state.stats.requests += 1;
+        state.stats.tokens += totalTokens;
+        state.stats.cost += cost;
         saveState();
-        refreshOpenRouterKeyUsage();
-        return reply;
+        updateTelemetryUI();
+
+        return { text, images };
       }
 
-      if (prov === 'openai') {
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + key
-          },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: 'system', content: sysPrompt }, ...history]
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `OpenAI HTTP ${res.status}`);
-        return data.choices?.[0]?.message?.content || '';
-      }
-
-      if (prov === 'gemini') {
-        const contents = history.map((m) => ({
+      if (provider === 'gemini') {
+        const contents = messagesArray.map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: m.content }]
         }));
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+
+        const payload = { contents };
+        if (systemText) {
+          payload.systemInstruction = { parts: [{ text: systemText }] };
+        }
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: sysPrompt }] },
-            contents
-          })
+          body: JSON.stringify(payload)
         });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
-        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+        }
+
+        const parts = data.candidates?.[0]?.content?.parts || [];
+        const text = parts.map((p) => p.text || '').join('');
+        const images = parts
+          .filter((p) => p.inlineData && p.inlineData.data)
+          .map((p) => `data:${p.inlineData.mimeType || 'image/png'};base64,${p.inlineData.data}`);
+
+        return { text, images };
       }
 
-      if (prov === 'anthropic') {
+      if (provider === 'openai') {
+        const apiMessages = [];
+        if (systemText) apiMessages.push({ role: 'system', content: systemText });
+        messagesArray.forEach((m) => apiMessages.push({ role: m.role, content: m.content }));
+
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ model, messages: apiMessages })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `OpenAI HTTP ${res.status}`);
+        }
+        return { text: data.choices?.[0]?.message?.content || '', images: [] };
+      }
+
+      if (provider === 'anthropic') {
+        const payload = {
+          model,
+          max_tokens: 2048,
+          messages: messagesArray.map((m) => ({ role: m.role, content: m.content }))
+        };
+        if (systemText) payload.system = systemText;
+
         const res = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': key,
+            'x-api-key': apiKey,
             'anthropic-version': '2023-06-01',
-            'anthropic-dangerous-direct-browser-access': 'true'
+            'anthropic-dangerous-direct-browser-access': 'true',
+            'Content-Type': 'application/json'
           },
-          body: JSON.stringify({
-            model,
-            max_tokens: 4096,
-            system: sysPrompt,
-            messages: history
-          })
+          body: JSON.stringify(payload)
         });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `Anthropic HTTP ${res.status}`);
-        return data.content?.[0]?.text || '';
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `Anthropic HTTP ${res.status}`);
+        }
+        const text = (data.content || []).map((c) => c.text || '').join('');
+        return { text, images: [] };
       }
 
-      return '';
-    }
-
-    async function handleSend() {
-      if (state.isGenerating) return;
-      const input = document.getElementById('prompt-input');
-      const text = input.value.trim();
-      if (!text) return;
-
-      if (!hasCurrentKey()) {
-        openSettingsModal('general');
-        return;
-      }
-
-      hideError();
-      input.value = '';
-      input.style.height = 'auto';
-
-      state.messages.push({ role: 'user', content: text });
-      renderMessages();
-
-      state.isGenerating = true;
-      document.getElementById('send-btn').disabled = true;
-      document.getElementById('loading-row').classList.remove('hidden');
-      updateOpenRouterStatsUI();
-
-      try {
-        const reply = await callProvider(state.messages);
-        state.messages.push({ role: 'assistant', content: reply });
-        renderMessages();
-        showSystemNotification(t('notifReadyTitle'), t('notifReadyBody'));
-      } catch (err) {
-        showError(err.message || String(err));
-      } finally {
-        state.isGenerating = false;
-        document.getElementById('send-btn').disabled = false;
-        document.getElementById('loading-row').classList.add('hidden');
-        updateOpenRouterStatsUI();
-      }
+      throw new Error('Unbekannter Anbieter');
     }
 
     // =========================================================================
-    // 7. Modals & Event Wiring
+    // 8. Event Wiring & Initialization
     // =========================================================================
-    function openSettingsModal(initialTab = 'general') {
-      selectModalProvider(state.provider);
-      document.getElementById('suite-name-input').value = state.suite.name || '';
+    let modalProvider = 'openrouter';
+
+    function syncModalProviderUI() {
+      document.querySelectorAll('.provider-pill').forEach((btn) => {
+        const p = btn.dataset.provider;
+        if (p === modalProvider) {
+          btn.className = 'provider-pill px-2.5 py-2 rounded-xl border border-[var(--accent)] bg-[var(--accent)] text-white text-xs font-medium transition';
+        } else {
+          btn.className = 'provider-pill px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-white text-[var(--text-main)] text-xs font-medium transition hover:bg-[var(--bg-card)]';
+        }
+      });
+
+      const keyInput = document.getElementById('modal-key-input');
+      keyInput.value = state.keys[modalProvider] || '';
+
+      const sel = document.getElementById('modal-model-select');
+      const list = MODELS[modalProvider] || MODELS.openrouter;
+      const selectedModel = state.models[modalProvider] || list[0].id;
+      sel.innerHTML = '';
+      list.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.name;
+        if (m.id === selectedModel) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function switchModalTab(tabName) {
+      const tabs = ['general', 'suite', 'features'];
+      tabs.forEach((tb) => {
+        const btn = document.getElementById(`tab-${tb}-btn`);
+        const panel = document.getElementById(`panel-${tb}`);
+        if (tb === tabName) {
+          btn.className = 'pb-2.5 px-1 text-xs font-medium border-b-2 border-[var(--accent)] text-[var(--text-main)]';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'pb-2.5 px-1 text-xs font-medium border-b-2 border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]';
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function openSettingsModal(defaultTab = 'general') {
+      modalProvider = state.provider;
+      syncModalProviderUI();
+
+      document.getElementById('suite-name-input').value = state.suite.name || 'Kväll';
       document.getElementById('suite-accent-select').value = state.suite.accent || '#1E3A2F';
       document.getElementById('suite-greeting-input').value = state.suite.greeting || '';
       document.getElementById('suite-subtitle-input').value = state.suite.subtitle || '';
       document.getElementById('suite-system-input').value = state.suite.systemPrompt || '';
-      updateNotificationStatusLabel();
-      switchSettingsTab(initialTab);
+      document.getElementById('code-enhance-toggle').checked = state.suite.codeEnhance !== false;
+      document.getElementById('image-enhance-toggle').checked = state.suite.imageEnhance !== false;
+
+      renderCustomFeaturesList();
+      updateNotificationStatusUI();
+      switchModalTab(defaultTab);
       document.getElementById('settings-modal').classList.remove('hidden');
     }
 
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
+    function initApp() {
+      loadState();
+      applySuiteAndLanguage();
 
-    function switchSettingsTab(tab) {
-      const isGen = tab === 'general';
-      document.getElementById('panel-general').classList.toggle('hidden', !isGen);
-      document.getElementById('panel-suite').classList.toggle('hidden', isGen);
-
-      const genBtn = document.getElementById('tab-general-btn');
-      const suiteBtn = document.getElementById('tab-suite-btn');
-      genBtn.classList.toggle('border-[var(--accent)]', isGen);
-      genBtn.classList.toggle('text-[var(--text-main)]', isGen);
-      genBtn.classList.toggle('border-transparent', !isGen);
-      genBtn.classList.toggle('text-[var(--text-muted)]', !isGen);
-
-      suiteBtn.classList.toggle('border-[var(--accent)]', !isGen);
-      suiteBtn.classList.toggle('text-[var(--text-main)]', !isGen);
-      suiteBtn.classList.toggle('border-transparent', isGen);
-      suiteBtn.classList.toggle('text-[var(--text-muted)]', isGen);
-    }
-
-    function bindEvents() {
-      // Language toggle
+      // Language Switchers
       document.getElementById('lang-de').addEventListener('click', () => {
         state.lang = 'de';
         saveState();
-        applyTranslations();
-        renderMessages();
+        applySuiteAndLanguage();
       });
       document.getElementById('lang-en').addEventListener('click', () => {
         state.lang = 'en';
         saveState();
-        applyTranslations();
-        renderMessages();
+        applySuiteAndLanguage();
       });
 
       // New Chat
       document.getElementById('new-chat-btn').addEventListener('click', () => {
         state.messages = [];
         hideError();
-        renderMessages();
+        document.getElementById('messages-list').innerHTML = '';
+        document.getElementById('messages-list').classList.add('hidden');
+        document.getElementById('empty-state').classList.remove('hidden');
       });
 
-      // Settings Open/Close
-      document.getElementById('settings-btn').addEventListener('click', () => openSettingsModal('general'));
-      document.getElementById('close-settings-btn').addEventListener('click', closeSettingsModal);
-      document.getElementById('cancel-settings-btn').addEventListener('click', closeSettingsModal);
-      document.getElementById('tab-general-btn').addEventListener('click', () => switchSettingsTab('general'));
-      document.getElementById('tab-suite-btn').addEventListener('click', () => switchSettingsTab('suite'));
-
-      // Provider Pills in Modal
-      document.querySelectorAll('.provider-pill').forEach((btn) => {
-        btn.addEventListener('click', () => selectModalProvider(btn.dataset.provider));
-      });
-
-      // Clear Key
-      document.getElementById('clear-key-btn').addEventListener('click', () => {
-        state.keys[modalProvider] = '';
-        document.getElementById('modal-key-input').value = '';
+      // Header Model Quick Select
+      document.getElementById('header-model-select').addEventListener('change', (e) => {
+        state.models[state.provider] = e.target.value;
         saveState();
-        syncKeyDotAndOnboarding();
+        updateTelemetryUI();
       });
 
-      // Notification Toggle & Test
+      // Onboarding Save
+      document.getElementById('onb-save-btn').addEventListener('click', () => {
+        const prov = document.getElementById('onb-provider-select').value;
+        const keyVal = document.getElementById('onb-key-input').value.trim();
+        const errEl = document.getElementById('onb-error');
+        if (!keyVal) {
+          errEl.textContent = t('onbErrorEmpty');
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        state.provider = prov;
+        state.keys[prov] = keyVal;
+        saveState();
+        applySuiteAndLanguage();
+      });
+
+      // Settings Modal Open/Close
+      document.getElementById('settings-btn').addEventListener('click', () => openSettingsModal('general'));
+      document.getElementById('close-settings-btn').addEventListener('click', () => {
+        document.getElementById('settings-modal').classList.add('hidden');
+      });
+      document.getElementById('cancel-settings-btn').addEventListener('click', () => {
+        document.getElementById('settings-modal').classList.add('hidden');
+      });
+
+      // Modal Tabs
+      document.getElementById('tab-general-btn').addEventListener('click', () => switchModalTab('general'));
+      document.getElementById('tab-suite-btn').addEventListener('click', () => switchModalTab('suite'));
+      document.getElementById('tab-features-btn').addEventListener('click', () => switchModalTab('features'));
+
+      // Provider Pills inside Settings
+      document.querySelectorAll('.provider-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.keys[modalProvider] = document.getElementById('modal-key-input').value.trim();
+          state.models[modalProvider] = document.getElementById('modal-model-select').value;
+          modalProvider = btn.dataset.provider;
+          syncModalProviderUI();
+        });
+      });
+
+      // Clear API Key
+      document.getElementById('clear-key-btn').addEventListener('click', () => {
+        document.getElementById('modal-key-input').value = '';
+        state.keys[modalProvider] = '';
+        saveState();
+      });
+
+      // Notifications Toggle & Test Button
       document.getElementById('notif-toggle').addEventListener('change', async (e) => {
         if (e.target.checked) {
-          if (!('Notification' in window)) {
-            e.target.checked = false;
-            return;
-          }
-          const perm = await Notification.requestPermission();
-          if (perm === 'granted') {
-            state.notificationsEnabled = true;
-            saveState();
-            updateNotificationStatusLabel();
-            showSystemNotification(t('notifTestTitle'), t('notifTestBody'));
-          } else {
-            state.notificationsEnabled = false;
-            e.target.checked = false;
-            saveState();
-            updateNotificationStatusLabel();
-          }
+          await requestAndEnableNotifications();
         } else {
           state.notificationsEnabled = false;
           saveState();
-          updateNotificationStatusLabel();
+          updateNotificationStatusUI();
         }
       });
 
       document.getElementById('test-notif-btn').addEventListener('click', async () => {
-        if (!('Notification' in window)) return;
-        if (Notification.permission !== 'granted') {
-          const perm = await Notification.requestPermission();
-          if (perm !== 'granted') {
-            updateNotificationStatusLabel();
-            return;
-          }
+        if (!('Notification' in window) || Notification.permission !== 'granted') {
+          const ok = await requestAndEnableNotifications();
+          if (!ok) return;
         }
-        state.notificationsEnabled = true;
-        saveState();
-        updateNotificationStatusLabel();
-        showSystemNotification(t('notifTestTitle'), t('notifTestBody'));
+        playSubtleChime();
+        await showSystemNotification(t('notifTestTitle'), t('notifTestBody'));
       });
 
-      // Reset Suite
+      // Reset Suite to Standard
       document.getElementById('reset-suite-btn').addEventListener('click', () => {
         state.suite = {
           enabled: false,
-          name: '',
+          name: 'Kväll',
           accent: '#1E3A2F',
           greeting: '',
           subtitle: '',
-          systemPrompt: ''
+          systemPrompt: '',
+          codeEnhance: true,
+          imageEnhance: true,
+          customFeatures: state.suite.customFeatures || []
         };
-        document.getElementById('suite-name-input').value = '';
+        document.getElementById('suite-name-input').value = 'Kväll';
         document.getElementById('suite-accent-select').value = '#1E3A2F';
         document.getElementById('suite-greeting-input').value = '';
         document.getElementById('suite-subtitle-input').value = '';
         document.getElementById('suite-system-input').value = '';
         saveState();
-        applyTranslations();
+        applySuiteAndLanguage();
       });
 
-      // Save Settings
+      // AI Custom Feature Generator
+      document.getElementById('generate-feature-btn').addEventListener('click', async () => {
+        const promptEl = document.getElementById('custom-feature-prompt');
+        const statusEl = document.getElementById('custom-feature-status');
+        const btn = document.getElementById('generate-feature-btn');
+        const userIdea = promptEl.value.trim();
+
+        if (!userIdea) {
+          statusEl.textContent = t('featNeedPrompt');
+          return;
+        }
+        if (!hasCurrentKey()) {
+          statusEl.textContent = t('featNeedKey');
+          return;
+        }
+
+        btn.disabled = true;
+        statusEl.textContent = t('featCreating');
+
+        try {
+          const builderSys = 'Du bist ein Feature-Architekt für die minimalistische KI-App Kväll. Antworte ausschließlich mit einem gültigen JSON-Objekt ohne Markdown-Backticks im Format: {"title":"Kurzer Feature-Name","instruction":"Klare System-Anweisung für Kväll","quickPrompt":"Optionaler Beispiel-Prompt für den Nutzer"}';
+          const result = await callProviderAPI([{ role: 'user', content: userIdea }], builderSys);
+          const cleaned = (result.text || '').replace(/```json|```/gi, '').trim();
+          const parsed = JSON.parse(cleaned);
+
+          state.suite.enabled = true;
+          state.suite.customFeatures.push({
+            title: String(parsed.title || userIdea.slice(0, 32)),
+            instruction: String(parsed.instruction || userIdea),
+            quickPrompt: String(parsed.quickPrompt || '')
+          });
+          saveState();
+          applySuiteAndLanguage();
+          renderCustomFeaturesList();
+          promptEl.value = '';
+          statusEl.textContent = t('featCreated');
+        } catch (err) {
+          // Fallback: save directly as custom feature rule if JSON parsing fails
+          state.suite.enabled = true;
+          state.suite.customFeatures.push({
+            title: userIdea.slice(0, 36),
+            instruction: userIdea,
+            quickPrompt: userIdea
+          });
+          saveState();
+          applySuiteAndLanguage();
+          renderCustomFeaturesList();
+          promptEl.value = '';
+          statusEl.textContent = t('featCreated');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Save Settings Button
       document.getElementById('save-settings-btn').addEventListener('click', () => {
         state.provider = modalProvider;
-        const cleanKey = sanitizeAsciiKey(document.getElementById('modal-key-input').value);
-        state.keys[modalProvider] = cleanKey;
+        state.keys[modalProvider] = document.getElementById('modal-key-input').value.trim();
         state.models[modalProvider] = document.getElementById('modal-model-select').value;
 
         const sName = document.getElementById('suite-name-input').value.trim();
@@ -1580,87 +2082,21 @@
         const sSubtitle = document.getElementById('suite-subtitle-input').value.trim();
         const sSystem = document.getElementById('suite-system-input').value.trim();
 
-        const hasCustom = Boolean(sName || sGreeting || sSubtitle || sSystem || sAccent !== '#1E3A2F');
-        state.suite = {
-          enabled: hasCustom,
-          name: sName,
-          accent: sAccent,
-          greeting: sGreeting,
-          subtitle: sSubtitle,
-          systemPrompt: sSystem
-        };
+        const isCustomized = (sName && sName !== 'Kväll') || sAccent !== '#1E3A2F' || Boolean(sGreeting) || Boolean(sSubtitle) || Boolean(sSystem) || (state.suite.customFeatures && state.suite.customFeatures.length > 0);
 
-        if (state.provider === 'openrouter') {
-          state.openrouterStats.lastModel = state.models.openrouter;
-          refreshOpenRouterKeyUsage();
-        }
+        state.suite.enabled = isCustomized;
+        state.suite.name = sName || 'Kväll';
+        state.suite.accent = sAccent;
+        state.suite.greeting = sGreeting;
+        state.suite.subtitle = sSubtitle;
+        state.suite.systemPrompt = sSystem;
+        state.suite.codeEnhance = document.getElementById('code-enhance-toggle').checked;
+        state.suite.imageEnhance = document.getElementById('image-enhance-toggle').checked;
 
         saveState();
-        populateHeaderModels();
-        applyTranslations();
-        syncKeyDotAndOnboarding();
-        closeSettingsModal();
+        applySuiteAndLanguage();
+        document.getElementById('settings-modal').classList.add('hidden');
       });
-
-      // Fullscreen Onboarding Save
-      document.getElementById('onb-save-btn').addEventListener('click', () => {
-        const prov = document.getElementById('onb-provider-select').value;
-        const cleanKey = sanitizeAsciiKey(document.getElementById('onb-key-input').value);
-        const errEl = document.getElementById('onb-error');
-
-        if (!cleanKey) {
-          errEl.textContent = t('onbMissing');
-          errEl.classList.remove('hidden');
-          return;
-        }
-
-        errEl.classList.add('hidden');
-        state.provider = prov;
-        state.keys[prov] = cleanKey;
-        if (prov === 'openrouter') {
-          state.openrouterStats.lastModel = state.models.openrouter;
-          refreshOpenRouterKeyUsage();
-        }
-        saveState();
-        populateHeaderModels();
-        applyTranslations();
-        syncKeyDotAndOnboarding();
-      });
-
-      // Header Model Quick Switch
-      document.getElementById('header-model-select').addEventListener('change', (e) => {
-        const [prov, modelId] = e.target.value.split('::');
-        if (prov && modelId) {
-          state.provider = prov;
-          state.models[prov] = modelId;
-          if (prov === 'openrouter') {
-            state.openrouterStats.lastModel = modelId;
-          }
-          saveState();
-          updateOpenRouterStatsUI();
-          syncKeyDotAndOnboarding();
-        }
-      });
-
-      // Composer Submit & Auto-Resize
-      const promptInput = document.getElementById('prompt-input');
-      promptInput.addEventListener('input', () => {
-        promptInput.style.height = 'auto';
-        promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
-      });
-      promptInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          handleSend();
-        }
-      });
-
-      document.getElementById('composer-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        handleSend();
-      });
-
-      document.getElementById('error-close-btn').addEventListener('click', hideError);
 
       // Mobile Web-App Tutorial Modal
       document.getElementById('open-webapp-tutorial-btn').addEventListener('click', () => {
@@ -1672,24 +2108,64 @@
       document.getElementById('tut-done-btn').addEventListener('click', () => {
         document.getElementById('webapp-tutorial-modal').classList.add('hidden');
       });
+
+      // Error Banner Close
+      document.getElementById('error-close-btn').addEventListener('click', hideError);
+
+      // Textarea Auto-Resize & Enter-to-Send
+      const promptInput = document.getElementById('prompt-input');
+      promptInput.addEventListener('input', () => {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+      });
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          document.getElementById('composer-form').requestSubmit();
+        }
+      });
+
+      // Composer Submit
+      document.getElementById('composer-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideError();
+
+        const text = promptInput.value.trim();
+        if (!text) return;
+
+        if (!hasCurrentKey()) {
+          showError(t('missingKeyError'));
+          openSettingsModal('general');
+          return;
+        }
+
+        promptInput.value = '';
+        promptInput.style.height = 'auto';
+
+        state.messages.push({ role: 'user', content: text });
+        appendMessageBubble('user', text);
+
+        const loadingRow = document.getElementById('loading-row');
+        const sendBtn = document.getElementById('send-btn');
+        loadingRow.classList.remove('hidden');
+        sendBtn.disabled = true;
+
+        try {
+          const reply = await callProviderAPI(state.messages);
+          const assistantText = reply.text || '';
+          state.messages.push({ role: 'assistant', content: assistantText });
+          appendMessageBubble('assistant', assistantText, reply.images);
+          await notifyResponseReady(assistantText);
+        } catch (err) {
+          showError(err?.message || 'Fehler bei der KI-Anfrage.');
+        } finally {
+          loadingRow.classList.add('hidden');
+          sendBtn.disabled = false;
+        }
+      });
     }
 
-    // =========================================================================
-    // 8. App Entry Point
-    // =========================================================================
-    async function initApp() {
-      await loadPersistedState();
-      bindEvents();
-      populateHeaderModels();
-      applyTranslations();
-      syncKeyDotAndOnboarding();
-      renderMessages();
-      if (state.keys.openrouter) {
-        refreshOpenRouterKeyUsage();
-      }
-    }
-
-    initApp();
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
