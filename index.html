@@ -932,6 +932,9 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
           const mergedModels = { ...state.models, ...(parsed.models || {}) };
+          if (!mergedModels.openrouter) {
+            mergedModels.openrouter = 'openrouter/free';
+          }
           if (mergedModels.anthropic === 'claude-3-5-sonnet-latest') {
             mergedModels.anthropic = 'claude-sonnet-4-20250514';
           }
