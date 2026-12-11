@@ -1,0 +1,43 @@
+name: Build macOS DMG
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Generate version from commit
+        id: version
+        run: |
+          VERSION="$(date +%Y.%m.%d)-$(git rev-parse --short HEAD)"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build DMG
+        run: scripts/build-dmg.sh "${{ steps.version.outputs.VERSION }}"
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.dmg
+          tag_name: ${{ steps.version.outputs.VERSION }}
+          name: Kvaell ${{ steps.version.outputs.VERSION }}
+          body: "Automated macOS build from commit ${{ github.sha }}. Download the .dmg, open it and drag Kvaell into Applications. The app is not notarized, so on first launch right-click the app and choose Open."
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
