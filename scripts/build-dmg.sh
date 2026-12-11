@@ -25,6 +25,10 @@ lipo -create "$BUILD_DIR/Kvaell-arm64" "$BUILD_DIR/Kvaell-x86_64" \
 chmod +x "$APP_DIR/Contents/MacOS/Kvaell"
 
 cp "$ROOT/index.html" "$APP_DIR/Contents/Resources/index.html"
+
+echo "Rendering app icon from the website favicon..."
+swift "$ROOT/macos/make-icon.swift" "$BUILD_DIR/AppIcon.iconset"
+iconutil -c icns "$BUILD_DIR/AppIcon.iconset" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
 sed "s/__VERSION__/$VERSION/g" "$ROOT/macos/Info.plist" > "$APP_DIR/Contents/Info.plist"
 
 # Ad-hoc signature so the app can run on Apple Silicon. The app is not
