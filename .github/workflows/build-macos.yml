@@ -28,7 +28,8 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Build DMG
-        run: scripts/build-dmg.sh "${{ steps.version.outputs.VERSION }}"
+        run: bash scripts/build-dmg.sh "${{ steps.version.outputs.VERSION }}"
+
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
@@ -41,4 +42,3 @@ jobs:
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
