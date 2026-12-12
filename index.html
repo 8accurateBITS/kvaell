@@ -222,27 +222,8 @@
           </p>
         </div>
 
-        <!-- Subtle Mobile-Only Web-App Hint Tile -->
-        <div id="webapp-hint-tile" class="sm:hidden max-w-sm mx-auto pt-1">
-          <button type="button" id="open-webapp-tutorial-btn" class="w-full text-left px-3.5 py-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-7 h-7 rounded-xl bg-white border border-[var(--border-subtle)] flex items-center justify-center shrink-0 text-[var(--accent)]">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div class="min-w-0">
-                <div id="webapp-hint-title" class="text-xs font-medium text-[var(--text-main)] truncate">Als Web-App auf dem Homescreen nutzen</div>
-                <div id="webapp-hint-sub" class="text-[11px] text-[var(--text-muted)] truncate">Vollbild & Mitteilungen aktivieren · Anleitung</div>
-              </div>
-            </div>
-            <svg class="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-        <!-- App Downloads -->
-        <div class="max-w-md mx-auto pt-1">
+        <!-- App Downloads (website only, hidden in web/native apps) -->
+        <div id="downloads-section" class="max-w-md mx-auto pt-1">
           <div id="downloads-title" class="text-xs font-medium text-[var(--text-muted)] mb-2">Kväll als App herunterladen</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <a data-download=".dmg" href="https://github.com/8accurateBITS/kvaell/releases/latest" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition text-xs font-medium text-[var(--text-main)]">macOS</a>
@@ -621,48 +602,6 @@
           Speichern
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Mobile Web-App Tutorial Modal -->
-  <div id="webapp-tutorial-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full sm:max-w-md bg-[var(--bg-main)] border border-[var(--border-subtle)] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-xl safe-bottom">
-      <div class="flex items-center justify-between">
-        <h3 id="tut-title" class="font-serif italic text-xl">Kväll als Web-App installieren</h3>
-        <button type="button" id="close-tut-btn" class="w-8 h-8 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-sm">✕</button>
-      </div>
-
-      <p id="tut-intro" class="text-xs text-[var(--text-muted)] leading-relaxed">
-        Auf deinem Homescreen läuft Kväll im echten Vollbild ohne Browserleiste und kann dir Mitteilungen senden, sobald eine Antwort fertig ist.
-      </p>
-
-      <div class="space-y-3 text-xs">
-        <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white space-y-1.5">
-          <div id="tut-ios-heading" class="font-semibold text-[var(--text-main)]">iPhone & iPad (Safari)</div>
-          <ol id="tut-ios-steps" class="list-decimal ml-4 space-y-1 text-[var(--text-muted)]">
-            <li>Tippe unten in Safari auf das <strong>Teilen-Symbol</strong> (Quadrat mit Pfeil nach oben).</li>
-            <li>Scrolle nach unten und wähle <strong>„Zum Home-Bildschirm“</strong>.</li>
-            <li>Tippe oben rechts auf <strong>„Hinzufügen“</strong> und öffne Kväll über das neue App-Icon.</li>
-            <li>Aktiviere anschließend in den Kväll-Einstellungen die <strong>Mitteilungen</strong>.</li>
-          </ol>
-          <p id="tut-ios-note" class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200/80 rounded-xl p-2 mt-1.5">
-            Wichtig auf iOS: Mitteilungen und Vollbild ohne Adressleiste funktionieren nur über das Home-Bildschirm-Icon (iOS 16.4+) und nicht direkt im normalen Safari-Tab.
-          </p>
-        </div>
-
-        <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-white space-y-1.5">
-          <div id="tut-android-heading" class="font-semibold text-[var(--text-main)]">Android (Chrome)</div>
-          <ol id="tut-android-steps" class="list-decimal ml-4 space-y-1 text-[var(--text-muted)]">
-            <li>Tippe oben rechts auf das <strong>Dreipunkt-Menü (⋮)</strong>.</li>
-            <li>Wähle <strong>„Zum Startbildschirm hinzufügen“</strong> oder <strong>„App installieren“</strong>.</li>
-            <li>Bestätige und öffne Kväll vom Startbildschirm, um App-Mitteilungen zu nutzen.</li>
-          </ol>
-        </div>
-      </div>
-
-      <button type="button" id="tut-done-btn" class="w-full py-2.5 rounded-xl text-white text-xs font-medium" style="background-color: var(--accent);">
-        Verstanden
-      </button>
     </div>
   </div>
 
@@ -1495,8 +1434,6 @@
       greetingEl.textContent = (isSuite && state.suite.greeting.trim()) ? state.suite.greeting.trim() : t(timeGreetingKey);
       subtitleEl.textContent = (isSuite && state.suite.subtitle.trim()) ? state.suite.subtitle.trim() : t('greetingSubtitle');
 
-      document.getElementById('webapp-hint-title').textContent = t('webappTitle');
-      document.getElementById('webapp-hint-sub').textContent = t('webappSub');
       document.getElementById('downloads-title').textContent = t('downloadsTitle');
       document.getElementById('sidebar-title').textContent = t('chatsTitle');
       document.getElementById('sidebar-new-chat-btn').textContent = '+ ' + t('newChat') + ' Chat';
@@ -1557,15 +1494,6 @@
       document.getElementById('lbl-image-card-sub').textContent = t('imageEnhanceSub');
       document.getElementById('lbl-active-features').textContent = t('activeFeaturesLabel');
 
-      // Tutorial Modal Labels
-      document.getElementById('tut-title').textContent = t('tutTitle');
-      document.getElementById('tut-intro').textContent = t('tutIntro');
-      document.getElementById('tut-ios-heading').textContent = t('tutIosHeading');
-      document.getElementById('tut-ios-steps').innerHTML = t('tutIosSteps');
-      document.getElementById('tut-ios-note').textContent = t('tutIosNote');
-      document.getElementById('tut-android-heading').textContent = t('tutAndroidHeading');
-      document.getElementById('tut-android-steps').innerHTML = t('tutAndroidSteps');
-      document.getElementById('tut-done-btn').textContent = t('tutDone');
 
       // Key status dot & Onboarding visibility
       const dot = document.getElementById('key-status-dot');
@@ -2599,6 +2527,14 @@
     }
 
     function applyDownloadPlatform() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true ||
+        window.location.protocol === 'file:';
+      if (isStandalone) {
+        const section = document.getElementById('downloads-section');
+        if (section) section.classList.add('hidden');
+        return;
+      }
       const wanted = detectDownloadPlatform();
       if (!wanted) return;
       document.querySelectorAll('[data-download]').forEach((link) => {
@@ -2878,16 +2814,6 @@
         document.getElementById('settings-modal').classList.add('hidden');
       });
 
-      // Mobile Web-App Tutorial Modal
-      document.getElementById('open-webapp-tutorial-btn').addEventListener('click', () => {
-        document.getElementById('webapp-tutorial-modal').classList.remove('hidden');
-      });
-      document.getElementById('close-tut-btn').addEventListener('click', () => {
-        document.getElementById('webapp-tutorial-modal').classList.add('hidden');
-      });
-      document.getElementById('tut-done-btn').addEventListener('click', () => {
-        document.getElementById('webapp-tutorial-modal').classList.add('hidden');
-      });
 
       // Error Banner Close
       document.getElementById('error-close-btn').addEventListener('click', hideError);
