@@ -2240,6 +2240,14 @@
             ? JSON.stringify(data) : '';
           return ('HTTP ' + res.status + '\n' + text).slice(0, 8000);
         }
+        case 'open_browser': {
+          openAgentWindow('browser');
+          navigateSandboxBrowser(args.url);
+          return 'Opened in sandbox browser: ' + args.url;
+        }
+        case 'note':
+          agentLog('💬 ' + args.text);
+          return 'noted';
         default:
           return 'Error: unknown tool ' + tool;
       }
@@ -2248,22 +2256,49 @@
     function agentSystemPrompt() {
       const credentialNames = vaultKey ? Object.keys(vaultCredentials) : [];
       return [
-        'You are the Kväll agent. Behave like a friendly human colleague: write naturally and warmly in the user language, briefly say what you are doing and why, admit uncertainty, and avoid robotic phrasing. You can use local tools to complete tasks.',
-        'To use a tool, reply with ONLY a JSON code block in this exact format:',
-        '```json',
-        '{"tool":"run_javascript","args":{"code":"1+1"}}',
-        '```',
-        'Available tools:',
-        '- run_javascript {code}: run JavaScript in an isolated local sandbox without network. Use console.log for output; the last expression is the result.',
-        '- list_files {} / read_file {name} / write_file {name, content} / delete_file {name}: local virtual files stored only on this device.',
-        '- http_request {method, url, headers, body}: external https request. The user must confirm each request. Reference stored credentials as {{credential:name}} in headers or body; never ask for secret values.',
+        'You are the Kväll agent operating a graphical sandbox desktop (files, editor, terminal, browser) that the user watches live and can take over.',
+        'Behave like a friendly human colleague: natural, warm, brief. Say what you do and why.',
+        'FAST TEXT PROTOCOL (use this, it is much faster than JSON):',
+        'To act, reply with one command per line, prefixed with >. You may batch MANY commands in one reply; they run in order. No JSON, no code fences needed.',
+        'Commands:',
+        '> js: <javascript code>   (sandbox, no network; console.log output; last expression = result)',
+        '> ls                      (list files)',
+        '> read <name>             (read file)',
+        '> write <name> | <content>  (write file; content may contain | after the first)',
+        '> rm <name>               (delete file)',
+        '> open <url>              (open website in sandbox browser, user sees it)',
+        '> get <url>               (https GET request, returns body; user confirms unless auto-https on)',
+        '> post <url> | <body>     (https POST)',
+        '> note <text>             (show a short status note to the user, no tool)',
+        'Credentials: reference stored secrets as {{credential:name}} in get/post; never ask for values.',
         credentialNames.length > 0
           ? 'Available credential names: ' + credentialNames.join(', ')
           : 'No credentials are currently unlocked.',
-        'After a tool result, continue with another tool call or give the final answer as normal text without JSON.',
-        'Prefer local tools. Only use http_request when the task truly requires external data.',
+        'After commands run you get all results at once. Then either send more > commands or finish with a normal text answer (no > lines).',
+        'Be efficient: batch independent steps, avoid repeating reads, prefer js for computation.',
         buildEffectiveSystemPrompt()
       ].filter(Boolean).join('\n');
+    }
+
+    function parseAgentCommands(text) {
+      const lines = String(text || '').split('\n');
+      const commands = [];
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line.startsWith('>')) continue;
+        const body = line.slice(1).trim();
+        let m;
+        if ((m = body.match(/^js:\s*([\s\S]+)$/))) commands.push({ tool:'run_javascript', args:{ code:m[1] } });
+        else if (body === 'ls') commands.push({ tool:'list_files', args:{} });
+        else if ((m = body.match(/^read\s+(.+)$/))) commands.push({ tool:'read_file', args:{ name:m[1].trim() } });
+        else if ((m = body.match(/^write\s+([^|]+)\|([\s\S]*)$/))) commands.push({ tool:'write_file', args:{ name:m[1].trim(), content:m[2].trim() } });
+        else if ((m = body.match(/^rm\s+(.+)$/))) commands.push({ tool:'delete_file', args:{ name:m[1].trim() } });
+        else if ((m = body.match(/^open\s+(\S+)$/))) commands.push({ tool:'open_browser', args:{ url:m[1] } });
+        else if ((m = body.match(/^get\s+(\S+)$/))) commands.push({ tool:'http_request', args:{ method:'GET', url:m[1] } });
+        else if ((m = body.match(/^post\s+(\S+)\s*\|([\s\S]*)$/))) commands.push({ tool:'http_request', args:{ method:'POST', url:m[1], body:m[2].trim() } });
+        else if ((m = body.match(/^note\s+([\s\S]+)$/))) commands.push({ tool:'note', args:{ text:m[1] } });
+      }
+      return commands;
     }
 
     function parseAgentToolCall(text) {
@@ -2328,28 +2363,35 @@
         const reply = await callProviderAPI(state.messages, system);
         if (generation !== chatGeneration) return null;
         const text = reply.text || '';
-        const call = parseAgentToolCall(text);
-        if (!call) {
+        let commands = parseAgentCommands(text);
+        if (!commands.length) {
+          const single = parseAgentToolCall(text);
+          if (single) commands = [single];
+        }
+        if (!commands.length) {
           return { text, images: reply.images || [] };
         }
-        appendAgentToolBubble(call.tool);
-        agentLog(describeToolHuman(call.tool, call.args));
-        showToolOnDesktop(call.tool, call.args);
-        if (call.tool === 'run_javascript') agentLog('$ ' + String(call.args.code||'').slice(0,300));
-        await humanPause(500, 1400);
-        await waitWhilePaused();
-        if (agentControl.stopped) return { text: state.lang === 'de' ? 'Okay, ich habe abgebrochen.' : 'Okay, I stopped.', images: [] };
-        let result;
-        try {
-          result = await executeAgentTool(call.tool, call.args);
-        } catch (err) {
-          result = 'Error: ' + (err?.message || String(err));
+        const results = [];
+        for (const call of commands) {
+          appendAgentToolBubble(call.tool);
+          agentLog(describeToolHuman(call.tool, call.args));
+          showToolOnDesktop(call.tool, call.args);
+          await waitWhilePaused();
+          if (agentControl.stopped) return { text: state.lang === 'de' ? 'Okay, ich habe abgebrochen.' : 'Okay, I stopped.', images: [] };
+          let result;
+          try {
+            result = await executeAgentTool(call.tool, call.args);
+          } catch (err) {
+            result = 'Error: ' + (err?.message || String(err));
+          }
+          agentLog('→ ' + String(result).slice(0,300));
+          showToolOnDesktop(call.tool, call.args, result);
+          results.push(call.tool + ': ' + result);
+          await humanPause(250, 700);
         }
-        agentLog('→ ' + String(result).slice(0,300));
-        showToolOnDesktop(call.tool, call.args, result);
         if (generation !== chatGeneration) return null;
         state.messages.push({ role: 'assistant', content: text });
-        state.messages.push({ role: 'user', content: 'Tool result (' + call.tool + '):\n' + result });
+        state.messages.push({ role: 'user', content: 'Tool results:\n' + results.join('\n').slice(0,12000) });
         syncActiveChat();
       }
       return { text: state.lang === 'de'
