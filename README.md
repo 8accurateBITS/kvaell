@@ -17,6 +17,18 @@ On the first launch of each day, the app checks GitHub Releases for a newer
 version and offers to download and install it. You can also check manually
 via the app menu.
 
+## Android and Windows Apps
+
+Every push to `main` also builds an Android `.apk` and a Windows `.exe` in
+the [Releases](https://github.com/8accurateBITS/kvaell/releases) tab. The APK
+is debug-signed and can be installed directly (allow installs from your
+browser/file manager when asked). The Windows build is a single-file
+executable and needs the WebView2 runtime, which ships with Windows 11 and
+current Windows 10.
+
+Both apps check GitHub Releases for a newer version on the first launch of
+each day and offer to install it.
+
 ## iOS App (Sideloading)
 
 Every push to `main` also builds an unsigned `.ipa` in the
