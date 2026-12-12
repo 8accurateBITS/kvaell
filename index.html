@@ -289,6 +289,27 @@
         </div>
       </div>
 
+      <!-- Agent Live View / Takeover -->
+      <div id="agent-live" class="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold">🖥 <span id="agent-live-title">Agent arbeitet</span></span>
+          <span id="agent-live-status" class="text-[11px] text-[var(--text-muted)]"></span>
+        </div>
+        <div id="agent-live-log" class="font-mono text-[11px] leading-relaxed bg-black/85 text-green-200 rounded-xl p-2.5 h-36 overflow-y-auto whitespace-pre-wrap break-words"></div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="agent-pause-btn" class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border-subtle)] bg-white">⏸ Pausieren</button>
+          <button type="button" id="agent-takeover-btn" class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border-subtle)] bg-white">🕹 Steuerung übernehmen</button>
+          <button type="button" id="agent-stop-btn" class="px-3 py-1.5 text-xs rounded-lg border border-red-200 bg-red-50 text-red-700">⏹ Abbrechen</button>
+        </div>
+        <div id="agent-manual" class="hidden flex-col gap-1.5">
+          <textarea id="agent-manual-code" rows="3" placeholder="JavaScript in der Sandbox ausführen …" class="w-full font-mono text-xs rounded-xl border border-[var(--border-subtle)] bg-white p-2 focus:outline-none"></textarea>
+          <div class="flex gap-1.5">
+            <button type="button" id="agent-manual-run" class="px-3 py-1.5 text-xs rounded-lg bg-[var(--accent)] text-white">▶ Ausführen</button>
+            <button type="button" id="agent-manual-note" class="px-3 py-1.5 text-xs rounded-lg border border-[var(--border-subtle)] bg-white">💬 Anweisung an Agent senden</button>
+          </div>
+        </div>
+      </div>
+
       <form id="composer-form" class="rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm focus-within:border-[var(--accent)] transition p-2 flex flex-col gap-1.5">
         <textarea
           id="prompt-input"
@@ -2093,6 +2114,55 @@
       });
     }
 
+
+    // --- Agent live view, human-like pacing, pause & takeover ---
+    const agentControl = { paused:false, stopped:false, takeover:false, resumeWaiters:[], notes:[] };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const humanPause = (min=700, max=1800) => sleep(min + Math.random()*(max-min));
+    function agentLog(line) {
+      const el = document.getElementById('agent-live-log');
+      if (!el) return;
+      const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      el.textContent += '[' + time + '] ' + line + '\n';
+      el.scrollTop = el.scrollHeight;
+    }
+    function agentStatus(text) {
+      const el = document.getElementById('agent-live-status');
+      if (el) el.textContent = text;
+    }
+    function showAgentLive(show) {
+      document.getElementById('agent-live').classList.toggle('hidden', !show);
+      if (show) document.getElementById('agent-live-log').textContent = '';
+    }
+    async function waitWhilePaused() {
+      while (agentControl.paused && !agentControl.stopped) {
+        await new Promise(r => agentControl.resumeWaiters.push(r));
+      }
+    }
+    function resumeAgent() {
+      agentControl.resumeWaiters.splice(0).forEach(r => r());
+    }
+    const agentThoughts = {
+      de: ['Okay, ich schaue mir das an …','Moment, ich denke kurz nach …','Alles klar, ich lege los.','Hmm, mal sehen …','Ich prüfe das Schritt für Schritt.'],
+      en: ['Okay, let me take a look …','One moment, thinking …','Alright, getting started.','Hmm, let me see …','I will check this step by step.']
+    };
+    function agentThought() {
+      const list = agentThoughts[state.lang === 'de' ? 'de' : 'en'];
+      return list[Math.floor(Math.random()*list.length)];
+    }
+    function describeToolHuman(tool, args) {
+      const de = state.lang === 'de';
+      switch (tool) {
+        case 'run_javascript': return de ? 'Ich führe kurz Code in der Sandbox aus …' : 'Running some code in the sandbox …';
+        case 'list_files': return de ? 'Ich schaue nach, welche Dateien da sind …' : 'Checking which files exist …';
+        case 'read_file': return (de ? 'Ich lese die Datei ' : 'Reading file ') + (args.name||'') + ' …';
+        case 'write_file': return (de ? 'Ich speichere ' : 'Saving ') + (args.name||'') + ' …';
+        case 'delete_file': return (de ? 'Ich lösche ' : 'Deleting ') + (args.name||'') + ' …';
+        case 'http_request': return (de ? 'Ich frage eine Website ab: ' : 'Fetching a website: ') + (args.url||'');
+        default: return tool;
+      }
+    }
+
     async function executeAgentTool(tool, args) {
       const files = loadAgentFiles();
       switch (tool) {
@@ -2146,7 +2216,7 @@
     function agentSystemPrompt() {
       const credentialNames = vaultKey ? Object.keys(vaultCredentials) : [];
       return [
-        'You are the Kväll agent. You can use local tools to complete tasks.',
+        'You are the Kväll agent. Behave like a friendly human colleague: write naturally and warmly in the user language, briefly say what you are doing and why, admit uncertainty, and avoid robotic phrasing. You can use local tools to complete tasks.',
         'To use a tool, reply with ONLY a JSON code block in this exact format:',
         '```json',
         '{"tool":"run_javascript","args":{"code":"1+1"}}',
@@ -2201,15 +2271,28 @@
           await swRegistration.sync.register('kvall-agent');
         }
       } catch (e) {}
+      agentControl.paused = false; agentControl.stopped = false;
+      agentControl.takeover = false; agentControl.notes = [];
+      showAgentLive(true);
+      agentLog(agentThought());
+      agentStatus(state.lang === 'de' ? 'arbeitet …' : 'working …');
       try {
         return await runAgentSteps(generation, system);
       } finally {
+        agentStatus(state.lang === 'de' ? 'fertig' : 'done');
+        setTimeout(() => showAgentLive(false), 4000);
         if (wakeLock) { try { await wakeLock.release(); } catch (e) {} }
       }
     }
 
     async function runAgentSteps(generation, system) {
       for (let step = 0; step < 8; step++) {
+        await waitWhilePaused();
+        if (agentControl.stopped) return { text: state.lang === 'de' ? 'Okay, ich habe abgebrochen. Sag Bescheid, wenn ich weitermachen soll.' : 'Okay, I stopped. Let me know if I should continue.', images: [] };
+        if (agentControl.notes.length) {
+          state.messages.push({ role: 'user', content: 'User instruction while working: ' + agentControl.notes.splice(0).join('\n') });
+        }
+        await humanPause(600, 1600);
         const reply = await callProviderAPI(state.messages, system);
         if (generation !== chatGeneration) return null;
         const text = reply.text || '';
@@ -2218,12 +2301,18 @@
           return { text, images: reply.images || [] };
         }
         appendAgentToolBubble(call.tool);
+        agentLog(describeToolHuman(call.tool, call.args));
+        if (call.tool === 'run_javascript') agentLog('$ ' + String(call.args.code||'').slice(0,300));
+        await humanPause(500, 1400);
+        await waitWhilePaused();
+        if (agentControl.stopped) return { text: state.lang === 'de' ? 'Okay, ich habe abgebrochen.' : 'Okay, I stopped.', images: [] };
         let result;
         try {
           result = await executeAgentTool(call.tool, call.args);
         } catch (err) {
           result = 'Error: ' + (err?.message || String(err));
         }
+        agentLog('→ ' + String(result).slice(0,300));
         if (generation !== chatGeneration) return null;
         state.messages.push({ role: 'assistant', content: text });
         state.messages.push({ role: 'user', content: 'Tool result (' + call.tool + '):\n' + result });
@@ -2247,6 +2336,47 @@
       document.getElementById('loading-text').textContent =
         state.mode === 'agent' ? t('agentWorking') : t('thinking').replace('Kväll', appName);
     }
+
+
+    document.getElementById('agent-pause-btn').addEventListener('click', (e) => {
+      agentControl.paused = !agentControl.paused;
+      e.currentTarget.textContent = agentControl.paused ? '▶ Weiter' : '⏸ Pausieren';
+      agentStatus(agentControl.paused ? (state.lang==='de'?'pausiert':'paused') : (state.lang==='de'?'arbeitet …':'working …'));
+      agentLog(agentControl.paused ? '⏸ ' + (state.lang==='de'?'Du hast pausiert.':'You paused.') : '▶ ' + (state.lang==='de'?'Weiter geht es.':'Resuming.'));
+      if (!agentControl.paused) resumeAgent();
+    });
+    document.getElementById('agent-stop-btn').addEventListener('click', () => {
+      agentControl.stopped = true; agentControl.paused = false; resumeAgent();
+      agentLog('⏹ ' + (state.lang==='de'?'Abgebrochen.':'Stopped.'));
+    });
+    document.getElementById('agent-takeover-btn').addEventListener('click', (e) => {
+      agentControl.takeover = !agentControl.takeover;
+      agentControl.paused = agentControl.takeover;
+      const manual = document.getElementById('agent-manual');
+      manual.classList.toggle('hidden', !agentControl.takeover);
+      manual.classList.toggle('flex', agentControl.takeover);
+      e.currentTarget.textContent = agentControl.takeover ? '🤖 Steuerung zurückgeben' : '🕹 Steuerung übernehmen';
+      agentStatus(agentControl.takeover ? (state.lang==='de'?'du hast die Steuerung':'you are in control') : (state.lang==='de'?'arbeitet …':'working …'));
+      agentLog(agentControl.takeover ? '🕹 ' + (state.lang==='de'?'Du hast die Steuerung übernommen, Agent wartet.':'You took over, agent is waiting.') : '🤖 ' + (state.lang==='de'?'Agent übernimmt wieder.':'Agent is back in control.'));
+      if (!agentControl.paused) resumeAgent();
+    });
+    document.getElementById('agent-manual-run').addEventListener('click', async () => {
+      const code = document.getElementById('agent-manual-code').value;
+      if (!code.trim()) return;
+      agentLog('$ ' + code.slice(0,300));
+      try {
+        const result = await executeAgentTool('run_javascript', { code });
+        agentLog('→ ' + String(result).slice(0,500));
+        agentControl.notes.push('User manually ran JavaScript in the sandbox: ' + code.slice(0,500) + ' Result: ' + String(result).slice(0,500));
+      } catch (err) { agentLog('Error: ' + (err?.message || err)); }
+    });
+    document.getElementById('agent-manual-note').addEventListener('click', () => {
+      const text = document.getElementById('agent-manual-code').value.trim();
+      if (!text) return;
+      agentControl.notes.push(text);
+      agentLog('💬 ' + text);
+      document.getElementById('agent-manual-code').value = '';
+    });
 
     // =========================================================================
     // 7. API Calls (OpenRouter, Gemini, OpenAI, Anthropic)
