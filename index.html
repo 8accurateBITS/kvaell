@@ -321,11 +321,11 @@
               <input id="agent-browser-url" class="flex-1 min-w-0 rounded-md border border-[var(--border-subtle)] px-1.5 py-1 text-[10px] font-mono focus:outline-none" placeholder="https://example.com" value="">
               <button type="button" id="agent-browser-go" class="px-2 py-1 text-[10px] rounded-md bg-[var(--accent)] text-white shrink-0">Los</button>
             </div>
-            <iframe id="agent-browser-frame" class="w-full bg-white" style="height:calc(100% - 62px);border:0" sandbox="allow-scripts allow-forms allow-popups" title="Sandbox Browser"></iframe>
+            <iframe id="agent-browser-frame" class="w-full bg-white" style="height:calc(100% - 62px);border:0" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" title="Sandbox Browser"></iframe>
             <div id="agent-browser-body" class="hidden px-2.5 pb-2 font-mono text-[10px] overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 62px)"></div>
           </div>
           <div id="agent-cursor" class="absolute pointer-events-none transition-all duration-700 ease-in-out" style="left:50%;top:50%;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">➤</div>
-          <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/35 text-white text-[10px]"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar">Sandbox</span></div>
+          <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/35 text-white text-[10px]"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar" class="flex-1 truncate">Sandbox</span><button type="button" id="agent-takeover-btn2" class="px-2 py-0.5 rounded bg-white/25 text-white">🕹 Steuerung übernehmen</button><button type="button" id="agent-exit-fullscreen" class="hidden px-2 py-0.5 rounded bg-white/25 text-white">✕ Vollbild schließen</button></div>
         </div>
         <div id="agent-live-log" class="font-mono text-[11px] leading-relaxed bg-black/85 text-green-200 rounded-xl p-2.5 h-36 overflow-y-auto whitespace-pre-wrap break-words"></div>
         <div class="flex flex-wrap gap-1.5">
@@ -2533,20 +2533,42 @@
     });
 
 
-    document.getElementById('agent-fullscreen-btn').addEventListener('click', async () => {
+
+
+    // Takeover button in taskbar mirrors the main one
+    document.getElementById('agent-takeover-btn2').addEventListener('click', () => {
+      document.getElementById('agent-takeover-btn').click();
+      document.getElementById('agent-takeover-btn2').textContent =
+        agentControl.takeover ? '🤖 Steuerung zurückgeben' : '🕹 Steuerung übernehmen';
+    });
+    // Reliable fullscreen toggle incl. iOS web app fallback
+    let agentFakeFullscreen = false;
+    function setAgentFullscreen(on) {
       const desk = document.getElementById('agent-desktop');
-      try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await desk.requestFullscreen();
-      } catch (e) {
-        // Fallback: maximize inside the page
-        desk.style.position = desk.style.position === 'fixed' ? '' : 'fixed';
-        desk.style.inset = desk.style.position === 'fixed' ? '0' : '';
-        desk.style.zIndex = desk.style.position === 'fixed' ? '9998' : '';
-        desk.style.height = desk.style.position === 'fixed' ? '100%' : '280px';
+      const exitBtn = document.getElementById('agent-exit-fullscreen');
+      agentFakeFullscreen = on;
+      if (on) {
+        desk.dataset.prevStyle = desk.getAttribute('style') || '';
+        desk.style.cssText = 'position:fixed;inset:0;width:100%;height:100dvh;z-index:9998;border-radius:0';
+        exitBtn.classList.remove('hidden');
+      } else {
+        desk.setAttribute('style', desk.dataset.prevStyle || 'height:280px;background:linear-gradient(160deg,#1E3A2F,#2d5a48 55%,#7fb069)');
+        exitBtn.classList.add('hidden');
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       }
+    }
+    document.getElementById('agent-exit-fullscreen').addEventListener('click', () => setAgentFullscreen(false));
+    // Auto-open browser as soon as a complete domain is typed
+    let browserAutoTimer = null;
+    document.getElementById('agent-browser-url').addEventListener('input', (e) => {
+      clearTimeout(browserAutoTimer);
+      const value = e.currentTarget.value.trim();
+      const complete = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(value);
+      if (!complete) return;
+      browserAutoTimer = setTimeout(() => navigateSandboxBrowser(value), 600);
     });
 
+    document.getElementById('agent-fullscreen-btn').addEventListener('click', () => setAgentFullscreen(!agentFakeFullscreen));
     document.getElementById('agent-pause-btn').addEventListener('click', (e) => {
       agentControl.paused = !agentControl.paused;
       e.currentTarget.textContent = agentControl.paused ? '▶ Weiter' : '⏸ Pausieren';
