@@ -209,6 +209,100 @@ app.setActivationPolicy(.regular)
 app.run()
 
 
+
+// MARK: - Update splash (Discord-style)
+
+/// Small window with the app logo and three bouncing dots, shown while
+/// checking for and installing updates.
+final class UpdateSplash {
+    static let shared = UpdateSplash()
+    private var window: NSWindow?
+    private var statusLabel: NSTextField?
+    private var dots: [NSView] = []
+    private var timer: Timer?
+    private var phase = 0.0
+
+    func show(status: String) {
+        if window == nil { buildWindow() }
+        statusLabel?.stringValue = status
+        window?.center()
+        window?.orderFrontRegardless()
+        startAnimating()
+    }
+
+    func setStatus(_ status: String) {
+        statusLabel?.stringValue = status
+    }
+
+    func hide() {
+        timer?.invalidate()
+        timer = nil
+        window?.orderOut(nil)
+    }
+
+    private func buildWindow() {
+        let size = NSSize(width: 260, height: 210)
+        let win = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false)
+        win.isOpaque = false
+        win.backgroundColor = .clear
+        win.hasShadow = true
+        win.level = .floating
+
+        let content = NSView(frame: NSRect(origin: .zero, size: size))
+        content.wantsLayer = true
+        content.layer?.backgroundColor = NSColor(
+            red: 0xFB / 255, green: 0xFB / 255, blue: 0xF9 / 255, alpha: 1).cgColor
+        content.layer?.cornerRadius = 20
+        content.layer?.borderWidth = 1
+        content.layer?.borderColor = NSColor(
+            red: 0xE6 / 255, green: 0xE4 / 255, blue: 0xDF / 255, alpha: 1).cgColor
+
+        let logo = NSImageView(frame: NSRect(x: 85, y: 105, width: 90, height: 90))
+        logo.image = NSApp.applicationIconImage
+        logo.imageScaling = .scaleProportionallyUpOrDown
+        content.addSubview(logo)
+
+        dots = (0..<3).map { index in
+            let dot = NSView(frame: NSRect(x: 105 + index * 20, y: 72, width: 10, height: 10))
+            dot.wantsLayer = true
+            dot.layer?.backgroundColor = NSColor(
+                red: 0x1E / 255, green: 0x3A / 255, blue: 0x2F / 255, alpha: 1).cgColor
+            dot.layer?.cornerRadius = 5
+            content.addSubview(dot)
+            return dot
+        }
+
+        let label = NSTextField(labelWithString: "Checking for Updates…")
+        label.frame = NSRect(x: 20, y: 30, width: 220, height: 20)
+        label.alignment = .center
+        label.font = .systemFont(ofSize: 13)
+        label.textColor = NSColor(
+            red: 0x6B / 255, green: 0x6B / 255, blue: 0x66 / 255, alpha: 1)
+        content.addSubview(label)
+        statusLabel = label
+
+        win.contentView = content
+        window = win
+    }
+
+    private func startAnimating() {
+        timer?.invalidate()
+        phase = 0
+        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            self.phase += 0.35
+            for (index, dot) in self.dots.enumerated() {
+                let bounce = max(0, sin(self.phase - Double(index) * 0.9)) * 8
+                dot.frame.origin.y = 72 + CGFloat(bounce)
+            }
+        }
+    }
+}
+
 // MARK: - Updates
 
 /// Checks GitHub Releases for a newer build on the first launch of each day
@@ -230,6 +324,7 @@ enum UpdateChecker {
     static func check(manual: Bool) {
         guard !isChecking else { return }
         isChecking = true
+        UpdateSplash.shared.show(status: "Checking for Updates…")
 
         var request = URLRequest(url: latestReleaseURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -239,6 +334,7 @@ enum UpdateChecker {
         URLSession.shared.dataTask(with: request) { data, _, error in
             DispatchQueue.main.async {
                 isChecking = false
+                UpdateSplash.shared.hide()
                 guard error == nil, let data,
                       let release = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let tag = release["tag_name"] as? String,
@@ -303,9 +399,11 @@ enum UpdateChecker {
     }
 
     private static func downloadAndInstall(_ downloadURL: URL) {
+        UpdateSplash.shared.show(status: "Installing Update…")
         URLSession.shared.downloadTask(with: downloadURL) { location, _, error in
             DispatchQueue.main.async {
                 guard error == nil, let location else {
+                    UpdateSplash.shared.hide()
                     showAlert(title: "Download fehlgeschlagen",
                               message: "Das Update konnte nicht heruntergeladen werden.")
                     return
@@ -317,6 +415,7 @@ enum UpdateChecker {
                     try FileManager.default.moveItem(at: location, to: dmgURL)
                     try install(dmgURL: dmgURL)
                 } catch {
+                    UpdateSplash.shared.hide()
                     showAlert(title: "Installation fehlgeschlagen",
                               message: "Das Update konnte nicht installiert werden: \(error.localizedDescription)")
                 }

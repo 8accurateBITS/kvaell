@@ -2557,7 +2557,30 @@
       document.getElementById('settings-modal').classList.remove('hidden');
     }
 
+    function detectDownloadPlatform() {
+      const ua = navigator.userAgent || '';
+      const platform = navigator.platform || '';
+      if (/iPhone|iPad|iPod/i.test(ua) || (platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return '.ipa';
+      if (/Android/i.test(ua)) return '.apk';
+      if (/Win/i.test(platform) || /Windows/i.test(ua)) return '.exe';
+      if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) return '.dmg';
+      return null;
+    }
+
+    function applyDownloadPlatform() {
+      const wanted = detectDownloadPlatform();
+      if (!wanted) return;
+      document.querySelectorAll('[data-download]').forEach((link) => {
+        if (link.dataset.download !== wanted) link.classList.add('hidden');
+      });
+      const grid = document.querySelector('[data-download]')?.parentElement;
+      if (grid) grid.className = 'flex justify-center';
+      const visible = document.querySelector('[data-download="' + wanted + '"]');
+      if (visible) visible.classList.add('px-6');
+    }
+
     async function resolveDownloadLinks() {
+      applyDownloadPlatform();
       try {
         const res = await fetch('https://api.github.com/repos/8accurateBITS/kvaell/releases/latest', {
           headers: { 'Accept': 'application/vnd.github+json' }

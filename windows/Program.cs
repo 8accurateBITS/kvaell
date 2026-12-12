@@ -118,6 +118,76 @@ internal sealed class MainForm : Form
         """;
 }
 
+
+/// <summary>
+/// Small Discord-style splash with the logo and three bouncing dots,
+/// shown while checking for and installing updates.
+/// </summary>
+internal sealed class UpdateSplash : Form
+{
+    private readonly Label _status = new()
+    {
+        Text = "Checking for Updates…",
+        TextAlign = ContentAlignment.MiddleCenter,
+        Font = new Font("Segoe UI", 10),
+        ForeColor = Color.FromArgb(107, 107, 102),
+        Dock = DockStyle.Bottom,
+        Height = 44,
+    };
+    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 50 };
+    private double _phase;
+
+    public UpdateSplash()
+    {
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.CenterScreen;
+        Size = new Size(260, 210);
+        BackColor = Color.FromArgb(251, 251, 249);
+        TopMost = true;
+        ShowInTaskbar = false;
+        DoubleBuffered = true;
+
+        var logo = new Label
+        {
+            Text = "K",
+            Font = new Font("Georgia", 64, FontStyle.Italic),
+            ForeColor = Color.FromArgb(30, 58, 47),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Dock = DockStyle.Top,
+            Height = 110,
+        };
+        Controls.Add(logo);
+        Controls.Add(_status);
+        _timer.Tick += (_, _) =>
+        {
+            _phase += 0.35;
+            Invalidate();
+        };
+        _timer.Start();
+    }
+
+    public void SetStatus(string status) => _status.Text = status;
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        using var brush = new SolidBrush(Color.FromArgb(30, 58, 47));
+        for (var i = 0; i < 3; i++)
+        {
+            var bounce = Math.Max(0, Math.Sin(_phase - i * 0.9)) * 8;
+            e.Graphics.FillEllipse(brush, 105 + i * 20, (float)(128 - bounce), 10, 10);
+        }
+        using var pen = new Pen(Color.FromArgb(230, 228, 223));
+        e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _timer.Stop();
+        base.OnFormClosed(e);
+    }
+}
+
 /// <summary>
 /// Checks GitHub Releases for a newer build on the first launch of each day,
 /// downloads it and swaps the executable, then restarts the app.
@@ -147,6 +217,10 @@ internal static class UpdateChecker
                 return;
             }
 
+            using var splash = new UpdateSplash();
+            splash.Show(owner);
+            try
+            {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("Kvaell");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
@@ -172,6 +246,7 @@ internal static class UpdateChecker
 
             if (!IsNewer(tag, publishedAt)) return;
 
+            splash.Hide();
             var answer = MessageBox.Show(owner,
                 $"Kväll {tag} ist verfügbar (installiert: {CurrentVersion}). " +
                 "Das Update wird heruntergeladen, installiert und die App startet danach neu.",
@@ -180,7 +255,14 @@ internal static class UpdateChecker
                 MessageBoxIcon.Information);
             if (answer != DialogResult.OK) return;
 
+            splash.SetStatus("Installing Update…");
+            splash.Show(owner);
             await DownloadAndInstallAsync(http, downloadUrl);
+            }
+            finally
+            {
+                splash.Close();
+            }
         }
         catch (Exception)
         {
