@@ -246,7 +246,7 @@ internal static class UpdateChecker
 
             if (!IsNewer(tag, publishedAt)) return;
 
-            splash.Hide();
+            splash.TopMost = false;
             var answer = MessageBox.Show(owner,
                 $"Kväll {tag} ist verfügbar (installiert: {CurrentVersion}). " +
                 "Das Update wird heruntergeladen, installiert und die App startet danach neu.",
@@ -256,6 +256,7 @@ internal static class UpdateChecker
             if (answer != DialogResult.OK) return;
 
             splash.SetStatus("Installing Update…");
+            splash.TopMost = true;
             splash.Show(owner);
             await DownloadAndInstallAsync(http, downloadUrl);
             }

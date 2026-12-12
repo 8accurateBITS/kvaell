@@ -334,7 +334,6 @@ enum UpdateChecker {
         URLSession.shared.dataTask(with: request) { data, _, error in
             DispatchQueue.main.async {
                 isChecking = false
-                UpdateSplash.shared.hide()
                 guard error == nil, let data,
                       let release = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let tag = release["tag_name"] as? String,
@@ -345,6 +344,7 @@ enum UpdateChecker {
                       }),
                       let downloadString = dmgAsset["browser_download_url"] as? String,
                       let downloadURL = URL(string: downloadString) else {
+                    UpdateSplash.shared.hide()
                     if manual {
                         showAlert(title: "Update-Prüfung fehlgeschlagen",
                                   message: "Die neueste Version konnte nicht abgerufen werden. Bitte prüfe deine Internetverbindung.")
@@ -359,10 +359,15 @@ enum UpdateChecker {
                 UserDefaults.standard.set(formatter.string(from: Date()), forKey: lastCheckDayKey)
 
                 if isNewer(tag: tag, publishedAt: publishedAt) {
+                    // Splash stays visible behind the Install/Later dialog;
+                    // it switches to "Installing Update…" after confirmation.
                     offerUpdate(tag: tag, downloadURL: downloadURL)
-                } else if manual {
-                    showAlert(title: "Kväll ist aktuell",
-                              message: "Du nutzt bereits die neueste Version (\(currentVersion)).")
+                } else {
+                    UpdateSplash.shared.hide()
+                    if manual {
+                        showAlert(title: "Kväll ist aktuell",
+                                  message: "Du nutzt bereits die neueste Version (\(currentVersion)).")
+                    }
                 }
             }
         }.resume()
@@ -394,7 +399,10 @@ enum UpdateChecker {
             + "Das Update wird heruntergeladen, installiert und die App startet danach neu."
         alert.addButton(withTitle: "Installieren")
         alert.addButton(withTitle: "Später")
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            UpdateSplash.shared.hide()
+            return
+        }
         downloadAndInstall(downloadURL)
     }
 
