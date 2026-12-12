@@ -14,3 +14,10 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Kvaell"
 include ":app"
+
+gradle.buildFinished { result ->
+    if (result.failure != null) {
+        def message = result.failure.toString().replace("\n", " | ")
+        println "::error::BUILD_FAILURE ${message.take(900)}"
+    }
+}
