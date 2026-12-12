@@ -297,7 +297,7 @@
       <div id="agent-live" class="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-semibold">🖥 <span id="agent-live-title">Agent arbeitet</span></span></span>
-          <span class="flex items-center gap-2"><span id="agent-live-status" class="text-[11px] text-[var(--text-muted)]"></span><button type="button" id="agent-fullscreen-btn" class="px-2 py-1 text-[11px] rounded-lg border border-[var(--border-subtle)] bg-white">⛶ Vollbild</button></span>
+          <span class="flex items-center gap-2"><span id="agent-live-status" class="text-[11px] text-[var(--text-muted)]"></span></span>
         </div>
         <div id="agent-desktop" class="relative rounded-xl overflow-hidden border border-[var(--border-subtle)]" style="height:280px;background:linear-gradient(160deg,#1E3A2F,#2d5a48 55%,#7fb069)">
           <div class="absolute left-2 top-2 flex flex-col gap-2 text-white text-[10px] text-center">
@@ -2427,12 +2427,23 @@
 
     // --- Graphical sandbox desktop ---
     let agentEditorFile = null;
-    function openAgentWindow(name) {
+    async function openAgentWindow(name) {
+      const icon = document.querySelector('.agent-icon[data-win="' + name + '"]');
+      if (icon) {
+        moveAgentCursorTo(icon);
+        await sleep(750);
+        const cursor = document.getElementById('agent-cursor');
+        cursor.style.transform = 'scale(0.7)';
+        await sleep(160);
+        cursor.style.transform = 'scale(1.25)';
+        await sleep(160);
+        cursor.style.transform = 'scale(1)';
+      }
       document.querySelectorAll('.agent-win').forEach(w => { w.classList.add('hidden'); w.classList.remove('flex'); });
       const win = document.getElementById('win-' + name);
       if (win) { win.classList.remove('hidden'); if (name==='browser') win.classList.add('flex'); }
       document.getElementById('agent-taskbar').textContent = 'Sandbox · ' + name;
-      moveAgentCursorTo(win || document.getElementById('agent-desktop'));
+      if (win) moveAgentCursorTo(win);
       if (name === 'files') renderAgentFiles();
     }
     function moveAgentCursorTo(el) {
@@ -2576,7 +2587,6 @@
       browserAutoTimer = setTimeout(() => navigateSandboxBrowser(value), 600);
     });
 
-    document.getElementById('agent-fullscreen-btn').addEventListener('click', () => setAgentFullscreen(!agentFakeFullscreen));
 
     document.getElementById('agent-reopen-btn').addEventListener('click', () => {
       document.getElementById('agent-collapsed').classList.add('hidden');
