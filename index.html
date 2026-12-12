@@ -299,6 +299,14 @@
       </div>
 
       <!-- Input Box -->
+      <!-- Chat / Agent Mode Switch -->
+      <div class="flex justify-center">
+        <div class="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-0.5" role="group" aria-label="Mode">
+          <button type="button" id="mode-chat-btn" class="px-4 py-1.5 text-xs font-medium rounded-lg transition">Chat</button>
+          <button type="button" id="mode-agent-btn" class="px-4 py-1.5 text-xs font-medium rounded-lg transition">Agent</button>
+        </div>
+      </div>
+
       <form id="composer-form" class="rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm focus-within:border-[var(--accent)] transition p-2 flex flex-col gap-1.5">
         <textarea
           id="prompt-input"
@@ -457,6 +465,24 @@
               <button type="button" id="test-notif-btn" class="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] bg-white text-[11px] font-medium hover:bg-[var(--bg-card)]">
                 Test-Mitteilung senden
               </button>
+            </div>
+          </div>
+          <!-- Agent Credentials Vault -->
+          <div class="p-3.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/70 space-y-2.5">
+            <div>
+              <div id="lbl-vault-title" class="text-xs font-medium text-[var(--text-main)]">Agent-Zugangsdaten (verschlüsselt)</div>
+              <div id="lbl-vault-sub" class="text-[11px] text-[var(--text-muted)]">Wird mit deiner Passphrase verschlüsselt nur auf diesem Gerät gespeichert. Die KI sieht die Werte nie, sie werden nur lokal in bestätigte Anfragen eingesetzt.</div>
+            </div>
+            <div class="flex gap-2">
+              <input type="password" id="vault-passphrase-input" autocomplete="off" placeholder="Passphrase" class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
+              <button type="button" id="vault-unlock-btn" class="px-3 py-2 rounded-xl border border-[var(--border-subtle)] bg-white text-xs font-medium shrink-0">Entsperren</button>
+            </div>
+            <div id="vault-status" class="text-[11px] text-[var(--text-muted)]"></div>
+            <div id="vault-entries" class="space-y-1"></div>
+            <div class="flex gap-2">
+              <input type="text" id="vault-name-input" placeholder="Name (z. B. github)" class="w-32 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
+              <input type="password" id="vault-value-input" autocomplete="off" placeholder="Wert / Token" class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
+              <button type="button" id="vault-add-btn" class="px-3 py-2 rounded-xl text-white text-xs font-medium shrink-0" style="background-color: var(--accent);">Speichern</button>
             </div>
           </div>
         </div>
@@ -807,7 +833,16 @@
         emptyReplyError: 'Die KI hat eine leere Antwort gesendet. Bitte erneut versuchen.',
         chatsTitle: 'Chats',
         noChats: 'Noch keine gespeicherten Chats.',
-        deleteChat: 'Chat löschen'
+        deleteChat: 'Chat löschen',
+        agentPlaceholder: 'Aufgabe an den Agenten schreiben …',
+        vaultLocked: 'Tresor gesperrt.',
+        vaultUnlocked: 'Tresor entsperrt.',
+        vaultWrongPass: 'Falsche Passphrase.',
+        vaultNeedPass: 'Bitte zuerst Passphrase eingeben und entsperren.',
+        vaultSaved: 'Zugangsdaten verschlüsselt gespeichert.',
+        agentWorking: 'Agent arbeitet …',
+        agentTool: 'Werkzeug',
+        agentConfirmHttp: 'Der Agent möchte eine externe Anfrage senden. Erlauben?'
       },
       en: {
         newChat: 'New',
@@ -902,7 +937,16 @@
         emptyReplyError: 'The AI sent an empty response. Please try again.',
         chatsTitle: 'Chats',
         noChats: 'No saved chats yet.',
-        deleteChat: 'Delete chat'
+        deleteChat: 'Delete chat',
+        agentPlaceholder: 'Describe a task for the agent …',
+        vaultLocked: 'Vault locked.',
+        vaultUnlocked: 'Vault unlocked.',
+        vaultWrongPass: 'Wrong passphrase.',
+        vaultNeedPass: 'Please enter your passphrase and unlock first.',
+        vaultSaved: 'Credentials saved encrypted.',
+        agentWorking: 'Agent working …',
+        agentTool: 'Tool',
+        agentConfirmHttp: 'The agent wants to send an external request. Allow?'
       }
     };
 
@@ -942,7 +986,8 @@
       },
       messages: [],
       chats: [],
-      activeChatId: null
+      activeChatId: null,
+      mode: 'chat'
     };
 
     function loadState() {
@@ -972,6 +1017,7 @@
             messages: []
           };
           if (!MODELS[state.provider]) state.provider = 'openrouter';
+          if (state.mode !== 'agent') state.mode = 'chat';
           if (!I18N[state.lang]) state.lang = 'de';
           Object.keys(state.keys).forEach((k) => {
             if (typeof state.keys[k] !== 'string') state.keys[k] = '';
@@ -1498,6 +1544,7 @@
       }
 
       populateModelSelectors();
+      applyModeUI();
       updateTelemetryUI();
       updateNotificationStatusUI();
     }
@@ -1924,6 +1971,299 @@
       });
     }
 
+
+    // =========================================================================
+    // Agent mode: local sandbox tools + encrypted credential vault
+    // Privacy: tool execution is local. Only the conversation and tool
+    // results go to the AI provider the user configured. Credential values
+    // are never sent to the model; the model only sees their names and can
+    // reference them as {{credential:name}} in confirmed HTTP requests.
+    // =========================================================================
+    const VAULT_KEY = 'kvall_vault_v1';
+    const AGENT_FILES_KEY = 'kvall_agent_files_v1';
+    let vaultKey = null;
+    let vaultCredentials = {};
+
+    function bytesToBase64(bytes) {
+      return btoa(String.fromCharCode(...new Uint8Array(bytes)));
+    }
+    function base64ToBytes(text) {
+      return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    }
+
+    async function deriveVaultKey(passphrase, salt) {
+      const material = await crypto.subtle.importKey(
+        'raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' },
+        material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    }
+
+    async function unlockVault(passphrase) {
+      const stored = localStorage.getItem(VAULT_KEY);
+      if (!stored) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        vaultKey = await deriveVaultKey(passphrase, salt);
+        vaultCredentials = {};
+        await persistVault(salt);
+        return true;
+      }
+      const parsed = JSON.parse(stored);
+      const salt = base64ToBytes(parsed.salt);
+      const key = await deriveVaultKey(passphrase, salt);
+      try {
+        const plain = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: base64ToBytes(parsed.iv) }, key, base64ToBytes(parsed.data));
+        vaultCredentials = JSON.parse(new TextDecoder().decode(plain));
+        vaultKey = key;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function persistVault(existingSalt) {
+      if (!vaultKey) return;
+      const stored = localStorage.getItem(VAULT_KEY);
+      const salt = existingSalt || (stored ? base64ToBytes(JSON.parse(stored).salt)
+                                           : crypto.getRandomValues(new Uint8Array(16)));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipher = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv }, vaultKey,
+        new TextEncoder().encode(JSON.stringify(vaultCredentials)));
+      localStorage.setItem(VAULT_KEY, JSON.stringify({
+        salt: bytesToBase64(salt), iv: bytesToBase64(iv), data: bytesToBase64(cipher)
+      }));
+    }
+
+    function renderVaultEntries() {
+      const container = document.getElementById('vault-entries');
+      const status = document.getElementById('vault-status');
+      if (!container) return;
+      container.innerHTML = '';
+      status.textContent = vaultKey ? t('vaultUnlocked') : t('vaultLocked');
+      Object.keys(vaultCredentials).sort().forEach((name) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[var(--border-subtle)]';
+        const label = document.createElement('span');
+        label.className = 'text-xs font-mono text-[var(--text-main)] truncate';
+        label.textContent = '{{credential:' + name + '}}';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'text-[11px] text-[var(--text-muted)] hover:text-red-700 shrink-0';
+        del.textContent = '✕';
+        del.addEventListener('click', async () => {
+          delete vaultCredentials[name];
+          await persistVault();
+          renderVaultEntries();
+        });
+        row.appendChild(label);
+        row.appendChild(del);
+        container.appendChild(row);
+      });
+    }
+
+    function loadAgentFiles() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(AGENT_FILES_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (e) { return {}; }
+    }
+    function saveAgentFiles(files) {
+      localStorage.setItem(AGENT_FILES_KEY, JSON.stringify(files));
+    }
+
+    // Isolated JavaScript sandbox (Web Worker without network access).
+    function runSandboxedJs(code) {
+      return new Promise((resolve) => {
+        const workerSource = `
+          const logs = [];
+          const fmt = (a) => { try { return typeof a === 'string' ? a : JSON.stringify(a); } catch (e) { return String(a); } };
+          console.log = console.info = console.warn = console.error = (...args) => logs.push(args.map(fmt).join(' '));
+          self.fetch = undefined;
+          self.XMLHttpRequest = undefined;
+          self.WebSocket = undefined;
+          self.importScripts = undefined;
+          self.onmessage = async (event) => {
+            try {
+              const result = await eval(event.data);
+              self.postMessage({ ok: true, logs, result: fmt(result === undefined ? null : result) });
+            } catch (err) {
+              self.postMessage({ ok: false, logs, error: String(err && err.message || err) });
+            }
+          };`;
+        let worker;
+        try {
+          worker = new Worker(URL.createObjectURL(
+            new Blob([workerSource], { type: 'application/javascript' })));
+        } catch (e) {
+          resolve({ ok: false, error: 'Sandbox not available: ' + e.message });
+          return;
+        }
+        const timer = setTimeout(() => {
+          worker.terminate();
+          resolve({ ok: false, error: 'Timeout after 10 seconds' });
+        }, 10000);
+        worker.onmessage = (event) => {
+          clearTimeout(timer);
+          worker.terminate();
+          resolve(event.data);
+        };
+        worker.onerror = (event) => {
+          clearTimeout(timer);
+          worker.terminate();
+          resolve({ ok: false, error: event.message || 'Sandbox error' });
+        };
+        worker.postMessage(code);
+      });
+    }
+
+    function substituteCredentials(text) {
+      return String(text || '').replace(/\{\{credential:([a-zA-Z0-9_-]+)\}\}/g, (match, name) => {
+        if (!vaultKey) throw new Error('Vault is locked');
+        if (!(name in vaultCredentials)) throw new Error('Unknown credential: ' + name);
+        return vaultCredentials[name];
+      });
+    }
+
+    async function executeAgentTool(tool, args) {
+      const files = loadAgentFiles();
+      switch (tool) {
+        case 'run_javascript': {
+          const result = await runSandboxedJs(String(args.code || ''));
+          return JSON.stringify(result).slice(0, 8000);
+        }
+        case 'list_files':
+          return JSON.stringify(Object.keys(files).sort());
+        case 'read_file': {
+          const name = String(args.name || '');
+          return name in files ? String(files[name]).slice(0, 8000) : 'Error: file not found';
+        }
+        case 'write_file': {
+          const name = String(args.name || '').slice(0, 120);
+          if (!name) return 'Error: missing file name';
+          files[name] = String(args.content || '').slice(0, 100000);
+          saveAgentFiles(files);
+          return 'Written: ' + name;
+        }
+        case 'delete_file': {
+          const name = String(args.name || '');
+          delete files[name];
+          saveAgentFiles(files);
+          return 'Deleted: ' + name;
+        }
+        case 'http_request': {
+          const method = String(args.method || 'GET').toUpperCase();
+          const url = String(args.url || '');
+          if (!/^https:\/\//i.test(url)) return 'Error: only https URLs are allowed';
+          const confirmed = window.confirm(
+            t('agentConfirmHttp') + '\n\n' + method + ' ' + url);
+          if (!confirmed) return 'Error: user declined the external request';
+          const headers = {};
+          Object.entries(args.headers || {}).forEach(([k, v]) => {
+            headers[k] = substituteCredentials(v);
+          });
+          const body = args.body ? substituteCredentials(args.body) : undefined;
+          const { res, data } = await fetchJsonWithTimeout(substituteCredentials(url), {
+            method, headers, body: method === 'GET' || method === 'HEAD' ? undefined : body
+          });
+          const text = typeof data === 'object' && Object.keys(data).length > 0
+            ? JSON.stringify(data) : '';
+          return ('HTTP ' + res.status + '\n' + text).slice(0, 8000);
+        }
+        default:
+          return 'Error: unknown tool ' + tool;
+      }
+    }
+
+    function agentSystemPrompt() {
+      const credentialNames = vaultKey ? Object.keys(vaultCredentials) : [];
+      return [
+        'You are the Kväll agent. You can use local tools to complete tasks.',
+        'To use a tool, reply with ONLY a JSON code block in this exact format:',
+        '```json',
+        '{"tool":"run_javascript","args":{"code":"1+1"}}',
+        '```',
+        'Available tools:',
+        '- run_javascript {code}: run JavaScript in an isolated local sandbox without network. Use console.log for output; the last expression is the result.',
+        '- list_files {} / read_file {name} / write_file {name, content} / delete_file {name}: local virtual files stored only on this device.',
+        '- http_request {method, url, headers, body}: external https request. The user must confirm each request. Reference stored credentials as {{credential:name}} in headers or body; never ask for secret values.',
+        credentialNames.length > 0
+          ? 'Available credential names: ' + credentialNames.join(', ')
+          : 'No credentials are currently unlocked.',
+        'After a tool result, continue with another tool call or give the final answer as normal text without JSON.',
+        'Prefer local tools. Only use http_request when the task truly requires external data.',
+        buildEffectiveSystemPrompt()
+      ].filter(Boolean).join('\n');
+    }
+
+    function parseAgentToolCall(text) {
+      const match = String(text || '').match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/) ||
+                    String(text || '').match(/^\s*(\{"tool"[\s\S]*\})\s*$/);
+      if (!match) return null;
+      try {
+        const parsed = JSON.parse(match[1]);
+        if (parsed && typeof parsed.tool === 'string') {
+          return { tool: parsed.tool, args: parsed.args || {} };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function appendAgentToolBubble(tool) {
+      const list = document.getElementById('messages-list');
+      const row = document.createElement('div');
+      row.className = 'flex justify-start';
+      const bubble = document.createElement('div');
+      bubble.className = 'text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl px-2.5 py-1.5';
+      bubble.textContent = '⚙ ' + t('agentTool') + ': ' + tool;
+      row.appendChild(bubble);
+      list.appendChild(row);
+      const scrollEl = document.getElementById('chat-scroll');
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+    }
+
+    async function runAgentLoop(generation) {
+      const system = agentSystemPrompt();
+      for (let step = 0; step < 8; step++) {
+        const reply = await callProviderAPI(state.messages, system);
+        if (generation !== chatGeneration) return null;
+        const text = reply.text || '';
+        const call = parseAgentToolCall(text);
+        if (!call) {
+          return { text, images: reply.images || [] };
+        }
+        appendAgentToolBubble(call.tool);
+        let result;
+        try {
+          result = await executeAgentTool(call.tool, call.args);
+        } catch (err) {
+          result = 'Error: ' + (err?.message || String(err));
+        }
+        if (generation !== chatGeneration) return null;
+        state.messages.push({ role: 'assistant', content: text });
+        state.messages.push({ role: 'user', content: 'Tool result (' + call.tool + '):\n' + result });
+        syncActiveChat();
+      }
+      return { text: state.lang === 'de'
+        ? 'Der Agent hat die maximale Anzahl an Schritten erreicht.'
+        : 'The agent reached the maximum number of steps.', images: [] };
+    }
+
+    function applyModeUI() {
+      const chatBtn = document.getElementById('mode-chat-btn');
+      const agentBtn = document.getElementById('mode-agent-btn');
+      const active = 'px-4 py-1.5 text-xs font-medium rounded-lg transition bg-white text-[var(--text-main)] shadow-2xs';
+      const inactive = 'px-4 py-1.5 text-xs font-medium rounded-lg transition text-[var(--text-muted)] hover:text-[var(--text-main)]';
+      chatBtn.className = state.mode === 'chat' ? active : inactive;
+      agentBtn.className = state.mode === 'agent' ? active : inactive;
+      const appName = state.suite.enabled && state.suite.name.trim() ? state.suite.name.trim() : 'Kväll';
+      document.getElementById('prompt-input').placeholder =
+        state.mode === 'agent' ? t('agentPlaceholder') : t('placeholder').replace('Kväll', appName);
+      document.getElementById('loading-text').textContent =
+        state.mode === 'agent' ? t('agentWorking') : t('thinking').replace('Kväll', appName);
+    }
+
     // =========================================================================
     // 7. API Calls (OpenRouter, Gemini, OpenAI, Anthropic)
     // =========================================================================
@@ -2222,6 +2562,37 @@
       document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
       document.getElementById('sidebar-new-chat-btn').addEventListener('click', startNewChat);
 
+      document.getElementById('mode-chat-btn').addEventListener('click', () => {
+        state.mode = 'chat'; saveState(); applyModeUI();
+      });
+      document.getElementById('mode-agent-btn').addEventListener('click', () => {
+        state.mode = 'agent'; saveState(); applyModeUI();
+      });
+
+      renderVaultEntries();
+      document.getElementById('vault-unlock-btn').addEventListener('click', async () => {
+        const pass = document.getElementById('vault-passphrase-input').value;
+        const status = document.getElementById('vault-status');
+        if (!pass) { status.textContent = t('vaultNeedPass'); return; }
+        const ok = await unlockVault(pass);
+        document.getElementById('vault-passphrase-input').value = '';
+        status.textContent = ok ? t('vaultUnlocked') : t('vaultWrongPass');
+        renderVaultEntries();
+      });
+      document.getElementById('vault-add-btn').addEventListener('click', async () => {
+        const name = document.getElementById('vault-name-input').value.trim();
+        const value = document.getElementById('vault-value-input').value;
+        const status = document.getElementById('vault-status');
+        if (!vaultKey) { status.textContent = t('vaultNeedPass'); return; }
+        if (!/^[a-zA-Z0-9_-]+$/.test(name) || !value) return;
+        vaultCredentials[name] = value;
+        await persistVault();
+        document.getElementById('vault-name-input').value = '';
+        document.getElementById('vault-value-input').value = '';
+        status.textContent = t('vaultSaved');
+        renderVaultEntries();
+      });
+
       // Language Switchers
       document.getElementById('lang-de').addEventListener('click', () => {
         state.lang = 'de';
@@ -2470,8 +2841,10 @@
         sendBtn.disabled = true;
 
         try {
-          const reply = await callProviderAPI(state.messages);
-          if (generation !== chatGeneration) return;
+          const reply = state.mode === 'agent'
+            ? await runAgentLoop(generation)
+            : await callProviderAPI(state.messages);
+          if (!reply || generation !== chatGeneration) return;
           const assistantText = reply.text || '';
           if (!assistantText.trim() && !(reply.images && reply.images.length > 0)) {
             throw new Error(t('emptyReplyError'));
