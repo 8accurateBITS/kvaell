@@ -1,4 +1,4 @@
-name: Build macOS DMG
+name: Build Kvaell Apps
 
 on:
   push:
@@ -10,33 +10,100 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-macos-${{ github.ref }}
+  group: build-apps-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  apple:
     runs-on: macos-15
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Generate version from commit
+      - uses: actions/checkout@v7
+      - name: Generate version
         id: version
-        run: |
-          VERSION="$(date +%Y.%m.%d)-$(git rev-parse --short HEAD)"
-          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
-
+        run: echo "VERSION=$(date +%Y.%m.%d)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build DMG
         run: bash scripts/build-dmg.sh "${{ steps.version.outputs.VERSION }}"
+      - name: Build IPA
+        run: bash scripts/build-ipa.sh "${{ steps.version.outputs.VERSION }}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: apple
+          path: dist/*
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate version
+        id: version
+        run: |
+          echo "VERSION=$(date +%Y.%m.%d)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.14.3"
+      - name: Build APK
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+          cd android
+          gradle assembleRelease -PversionName="${{ steps.version.outputs.VERSION }}" -PbuildDate="${{ steps.version.outputs.BUILD_DATE }}"
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk "../dist/Kvaell-${{ steps.version.outputs.VERSION }}.apk"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: android
+          path: dist/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate version
+        id: version
+        shell: bash
+        run: |
+          echo "VERSION=$(date +%Y.%m.%d)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Build EXE
+        shell: pwsh
+        run: |
+          ./windows/make-icon.ps1
+          dotnet publish windows/Kvaell.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:InformationalVersion="${{ steps.version.outputs.VERSION }}" `
+            -p:BuildDate="${{ steps.version.outputs.BUILD_DATE }}" `
+            -o publish
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item publish/Kvaell.exe "dist/Kvaell-${{ steps.version.outputs.VERSION }}.exe"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: windows
+          path: dist/*
+
+  release:
+    needs: [apple, android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Generate version
+        id: version
+        run: echo "VERSION=$(date +%Y.%m.%d)-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          files: dist/*.dmg
+          files: dist/*
           tag_name: ${{ steps.version.outputs.VERSION }}
           name: Kvaell ${{ steps.version.outputs.VERSION }}
-          body: "Automated macOS build from commit ${{ github.sha }}. Download the .dmg, open it and drag Kvaell into Applications. The app is not notarized, so on first launch right-click the app and choose Open."
+          body: "Automated build from commit ${{ github.sha }}. macOS: open the .dmg, drag Kvaell into Applications, first launch right-click and Open. iOS: sideload the unsigned .ipa with AltStore, SideStore or Sideloadly. Android: install the .apk directly. Windows: run the .exe."
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
