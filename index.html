@@ -315,17 +315,17 @@
             <div id="agent-term-out" class="font-mono text-[11px] text-green-200 p-2 overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 62px)"></div>
             <div class="flex items-center gap-1 px-2 pb-2"><span class="text-green-400 font-mono text-[11px]">$</span><input id="agent-term-in" class="flex-1 bg-transparent text-green-100 font-mono text-[11px] focus:outline-none" placeholder="JavaScript eingeben, Enter = ausführen"></div>
           </div>
-          <div id="win-browser" class="agent-win hidden absolute bg-white shadow-xl overflow-hidden" style="left:0;top:0;width:100%;height:calc(100% - 22px);z-index:5">
+          <div id="win-browser" class="agent-win hidden absolute bg-white shadow-xl overflow-hidden flex-col" style="left:0;top:0;width:100%;height:calc(100% - 26px);z-index:5">
             <div class="flex items-center justify-between px-2.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border-subtle)] text-[11px] font-semibold"><span>🌐 Browser</span><button type="button" class="win-close" data-win="browser">✕</button></div>
             <div class="flex items-center gap-1 px-2 py-1">
               <input id="agent-browser-url" class="flex-1 min-w-0 rounded-md border border-[var(--border-subtle)] px-1.5 py-1 text-[10px] font-mono focus:outline-none" placeholder="https://example.com" value="">
               <button type="button" id="agent-browser-go" class="px-2 py-1 text-[10px] rounded-md bg-[var(--accent)] text-white shrink-0">Los</button>
             </div>
-            <iframe id="agent-browser-frame" class="w-full bg-white" style="height:calc(100% - 62px);border:0" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" title="Sandbox Browser"></iframe>
+            <iframe id="agent-browser-frame" class="w-full bg-white flex-1" style="border:0;min-height:0" src="https://example.com" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" title="Sandbox Browser"></iframe>
             <div id="agent-browser-body" class="hidden px-2.5 pb-2 font-mono text-[10px] overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 62px)"></div>
           </div>
           <div id="agent-cursor" class="absolute pointer-events-none transition-all duration-700 ease-in-out" style="left:50%;top:50%;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">➤</div>
-          <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/35 text-white text-[10px]"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar" class="flex-1 truncate">Sandbox</span><button type="button" id="agent-takeover-btn2" class="px-2 py-0.5 rounded bg-white/25 text-white">🕹 Steuerung übernehmen</button><button type="button" id="agent-exit-fullscreen" class="hidden px-2 py-0.5 rounded bg-white/25 text-white">✕ Vollbild schließen</button></div>
+          <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/60 text-white text-[10px]" style="z-index:20"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar" class="flex-1 truncate">Sandbox</span><button type="button" id="agent-takeover-btn2" class="px-2 py-0.5 rounded bg-white/25 text-white">🕹 Steuerung übernehmen</button><button type="button" id="agent-exit-fullscreen" class="hidden px-2 py-0.5 rounded bg-white/25 text-white">✕ Vollbild schließen</button></div>
         </div>
         <div id="agent-live-log" class="font-mono text-[11px] leading-relaxed bg-black/85 text-green-200 rounded-xl p-2.5 h-36 overflow-y-auto whitespace-pre-wrap break-words"></div>
         <div class="flex flex-wrap gap-1.5">
@@ -2420,9 +2420,9 @@
     // --- Graphical sandbox desktop ---
     let agentEditorFile = null;
     function openAgentWindow(name) {
-      document.querySelectorAll('.agent-win').forEach(w => w.classList.add('hidden'));
+      document.querySelectorAll('.agent-win').forEach(w => { w.classList.add('hidden'); w.classList.remove('flex'); });
       const win = document.getElementById('win-' + name);
-      if (win) win.classList.remove('hidden');
+      if (win) { win.classList.remove('hidden'); if (name==='browser') win.classList.add('flex'); }
       document.getElementById('agent-taskbar').textContent = 'Sandbox · ' + name;
       moveAgentCursorTo(win || document.getElementById('agent-desktop'));
       if (name === 'files') renderAgentFiles();
