@@ -338,6 +338,24 @@
     </div>
   </footer>
 
+  <!-- Transparent Privacy Footer -->
+  <div class="w-full bg-transparent px-4 pb-2 safe-bottom z-20">
+    <div class="max-w-3xl mx-auto flex justify-center">
+      <button type="button" id="privacy-btn" class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-main)] transition underline-offset-2 hover:underline">Privatsphäre</button>
+    </div>
+  </div>
+
+  <!-- Privacy Modal -->
+  <div id="privacy-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg max-h-[88dvh] bg-[var(--bg-main)] border border-[var(--border-subtle)] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+        <h2 id="privacy-title" class="text-sm font-semibold text-[var(--text-main)]">Privatsphäre</h2>
+        <button type="button" id="privacy-close-btn" class="w-7 h-7 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-xs hover:bg-[var(--bg-card)]">✕</button>
+      </div>
+      <div id="privacy-body" class="p-5 overflow-y-auto text-sm leading-relaxed text-[var(--text-main)] space-y-4"></div>
+    </div>
+  </div>
+
   <!-- Fullscreen Mandatory API-Key Onboarding Overlay -->
   <div id="onboarding-overlay" class="hidden fixed inset-0 z-50 bg-[var(--bg-main)] flex flex-col justify-between overflow-y-auto p-5 sm:p-8 safe-top safe-bottom">
     <div class="max-w-md w-full mx-auto my-auto space-y-6">
@@ -842,7 +860,9 @@
         vaultSaved: 'Zugangsdaten verschlüsselt gespeichert.',
         agentWorking: 'Agent arbeitet …',
         agentTool: 'Werkzeug',
-        agentConfirmHttp: 'Der Agent möchte eine externe Anfrage senden. Erlauben?'
+        agentConfirmHttp: 'Der Agent möchte eine externe Anfrage senden. Erlauben?',
+        privacyTitle: 'Privatsphäre',
+        privacyBody: '<p><strong>So funktioniert Kväll:</strong> Kväll hat keinen eigenen Server und kein Nutzerkonto. Die App läuft komplett auf deinem Gerät und spricht direkt mit dem KI-Anbieter, den du in den Einstellungen auswählst (OpenRouter, Gemini, OpenAI oder Anthropic). Dafür nutzt sie deinen eigenen API-Schlüssel.</p><p><strong>Nur lokal auf deinem Gerät gespeichert:</strong></p><ul class="list-disc pl-5 space-y-1"><li>Deine API-Schlüssel</li><li>Deine Chats und Nachrichten</li><li>Einstellungen, Sprache, Chat-/Agent-Modus und Suite-Anpassungen</li><li>Statistiken (Tokens, Anfragen, Kosten)</li><li>Dateien, die der Agent anlegt</li><li>Agent-Zugangsdaten, verschlüsselt mit deiner Passphrase (AES-GCM). Die KI sieht diese Werte nie.</li></ul><p><strong>Was rausgeschickt wird:</strong></p><ul class="list-disc pl-5 space-y-1"><li>An deinen KI-Anbieter: deine Nachrichten, deine System-Anweisung, der bisherige Chatverlauf und im Agent-Modus die Ergebnisse der lokalen Werkzeuge, zusammen mit deinem API-Schlüssel zur Anmeldung.</li><li>Externe HTTPS-Anfragen des Agenten nur, wenn du jede einzelne bestätigst.</li><li>Eine Versionsprüfung bei GitHub, um Download-Links und App-Updates anzubieten. Dabei wird nichts über dich oder deine Chats übertragen.</li><li>Beim Laden der Website werden Schriftarten und Programmbibliotheken von CDNs geladen, wie bei fast jeder Website.</li></ul><p><strong>Was nicht passiert:</strong> Kein Tracking, keine Werbung, keine Analyse deines Verhaltens und keine Weitergabe an Dritte durch Kväll. Was dein KI-Anbieter mit deinen Nachrichten macht, steht in dessen Datenschutzbestimmungen.</p><p>Du kannst alles Lokale jederzeit löschen, indem du Chats in der Seitenleiste entfernst, API-Schlüssel in den Einstellungen löschst oder die Website-Daten deines Browsers bzw. die App-Daten löschst.</p>',
       },
       en: {
         newChat: 'New',
@@ -946,7 +966,9 @@
         vaultSaved: 'Credentials saved encrypted.',
         agentWorking: 'Agent working …',
         agentTool: 'Tool',
-        agentConfirmHttp: 'The agent wants to send an external request. Allow?'
+        agentConfirmHttp: 'The agent wants to send an external request. Allow?',
+        privacyTitle: 'Privacy',
+        privacyBody: '<p><strong>How Kväll works:</strong> Kväll has no server of its own and no user account. The app runs entirely on your device and talks directly to the AI provider you choose in Settings (OpenRouter, Gemini, OpenAI, or Anthropic), using your own API key.</p><p><strong>Stored only locally on your device:</strong></p><ul class="list-disc pl-5 space-y-1"><li>Your API keys</li><li>Your chats and messages</li><li>Settings, language, Chat/Agent mode, and Suite customizations</li><li>Statistics (tokens, requests, cost)</li><li>Files created by the agent</li><li>Agent credentials, encrypted with your passphrase (AES-GCM). The AI never sees these values.</li></ul><p><strong>What is sent out:</strong></p><ul class="list-disc pl-5 space-y-1"><li>To your AI provider: your messages, your system instruction, the chat history so far, and in Agent mode the results of the local tools, together with your API key for authentication.</li><li>External HTTPS requests by the agent only when you confirm each one.</li><li>A version check with GitHub to offer download links and app updates. Nothing about you or your chats is transmitted.</li><li>When the website loads, fonts and libraries are loaded from CDNs, as on almost every website.</li></ul><p><strong>What does not happen:</strong> No tracking, no ads, no behavior analytics, and no sharing with third parties by Kväll. What your AI provider does with your messages is described in its privacy policy.</p><p>You can delete everything local at any time by removing chats in the sidebar, clearing API keys in Settings, or clearing your browser site data or app data.</p>',
       }
     };
 
@@ -1464,6 +1486,9 @@
       document.getElementById('downloads-title').textContent = t('downloadsTitle');
       document.getElementById('sidebar-title').textContent = t('chatsTitle');
       document.getElementById('sidebar-new-chat-btn').textContent = '+ ' + t('newChat') + ' Chat';
+      document.getElementById('privacy-btn').textContent = t('privacyTitle');
+      document.getElementById('privacy-title').textContent = t('privacyTitle');
+      document.getElementById('privacy-body').innerHTML = t('privacyBody');
       renderChatList();
 
       document.getElementById('stat-label-tokens').textContent = t('statTokens');
@@ -2561,6 +2586,16 @@
       document.getElementById('sidebar-close-btn').addEventListener('click', closeSidebar);
       document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
       document.getElementById('sidebar-new-chat-btn').addEventListener('click', startNewChat);
+
+      document.getElementById('privacy-btn').addEventListener('click', () => {
+        document.getElementById('privacy-modal').classList.remove('hidden');
+      });
+      document.getElementById('privacy-close-btn').addEventListener('click', () => {
+        document.getElementById('privacy-modal').classList.add('hidden');
+      });
+      document.getElementById('privacy-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'privacy-modal') e.target.classList.add('hidden');
+      });
 
       document.getElementById('mode-chat-btn').addEventListener('click', () => {
         state.mode = 'chat'; saveState(); applyModeUI();
