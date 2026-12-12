@@ -16,3 +16,13 @@ The app icon matches the website favicon.
 On the first launch of each day, the app checks GitHub Releases for a newer
 version and offers to download and install it. You can also check manually
 via the app menu.
+
+## iOS App (Sideloading)
+
+Every push to `main` also builds an unsigned `.ipa` in the
+[Releases](https://github.com/8accurateBITS/kvaell/releases) tab. Install it
+with AltStore, SideStore or Sideloadly, which sign it with your own Apple ID.
+Requires iOS 16 or newer.
+
+On the first launch of each day, the app checks GitHub Releases for a newer
+version and offers to install it through AltStore/SideStore.
