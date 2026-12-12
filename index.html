@@ -154,6 +154,11 @@
     <div class="max-w-3xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
       <!-- Brand Identity -->
       <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" id="sidebar-toggle-btn" class="w-8 h-8 rounded-xl border border-[var(--border-subtle)] bg-white/80 hover:bg-[var(--bg-card)] transition flex items-center justify-center shrink-0" title="Chats" aria-label="Chats">
+          <svg class="w-4 h-4 text-[var(--text-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
         <div id="brand-badge" class="w-8 h-8 rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
           <span class="font-serif italic text-lg" style="color: var(--accent);">K</span>
         </div>
@@ -187,6 +192,19 @@
       </div>
     </div>
   </header>
+
+  <!-- Chat History Sidebar -->
+  <div id="sidebar-overlay" class="hidden fixed inset-0 z-30 bg-black/30"></div>
+  <aside id="chat-sidebar" class="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] bg-[var(--bg-main)] border-r border-[var(--border-subtle)] shadow-2xl flex flex-col -translate-x-full transition-transform duration-200 safe-top">
+    <div class="px-4 pb-3 pt-1 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
+      <span id="sidebar-title" class="text-sm font-semibold text-[var(--text-main)]">Chats</span>
+      <button type="button" id="sidebar-close-btn" class="w-7 h-7 rounded-xl border border-[var(--border-subtle)] bg-white flex items-center justify-center text-xs hover:bg-[var(--bg-card)]">✕</button>
+    </div>
+    <div class="p-3">
+      <button type="button" id="sidebar-new-chat-btn" class="w-full px-3 py-2 rounded-xl text-white text-xs font-medium transition" style="background-color: var(--accent);">+ Neuer Chat</button>
+    </div>
+    <div id="chat-list" class="flex-1 overflow-y-auto px-3 pb-3 space-y-1"></div>
+  </aside>
 
   <!-- Main Chat Scroll Area -->
   <main id="chat-scroll" class="flex-1 overflow-y-auto px-4">
@@ -786,7 +804,10 @@
         tutDone: 'Verstanden',
         missingKeyError: 'Bitte hinterlege zuerst einen API-Schlüssel in den Einstellungen.',
         downloadsTitle: 'Kväll als App herunterladen',
-        emptyReplyError: 'Die KI hat eine leere Antwort gesendet. Bitte erneut versuchen.'
+        emptyReplyError: 'Die KI hat eine leere Antwort gesendet. Bitte erneut versuchen.',
+        chatsTitle: 'Chats',
+        noChats: 'Noch keine gespeicherten Chats.',
+        deleteChat: 'Chat löschen'
       },
       en: {
         newChat: 'New',
@@ -878,7 +899,10 @@
         tutDone: 'Got it',
         missingKeyError: 'Please save an API key in Settings first.',
         downloadsTitle: 'Download Kväll as an app',
-        emptyReplyError: 'The AI sent an empty response. Please try again.'
+        emptyReplyError: 'The AI sent an empty response. Please try again.',
+        chatsTitle: 'Chats',
+        noChats: 'No saved chats yet.',
+        deleteChat: 'Delete chat'
       }
     };
 
@@ -916,7 +940,9 @@
         imageEnhance: true,
         customFeatures: []
       },
-      messages: []
+      messages: [],
+      chats: [],
+      activeChatId: null
     };
 
     function loadState() {
@@ -961,15 +987,190 @@
           if (!/^#[0-9a-fA-F]{6}$/.test(state.suite.accent)) state.suite.accent = '#1E3A2F';
           state.suite.customFeatures = state.suite.customFeatures.filter(
             (f) => f && typeof f === 'object');
+          state.chats = (Array.isArray(parsed.chats) ? parsed.chats : [])
+            .filter((c) => c && typeof c === 'object' && Array.isArray(c.messages))
+            .map((c) => ({
+              id: String(c.id || ''),
+              title: typeof c.title === 'string' ? c.title : '',
+              createdAt: Number(c.createdAt) || Date.now(),
+              updatedAt: Number(c.updatedAt) || Number(c.createdAt) || Date.now(),
+              messages: c.messages
+                .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+                .map((m) => ({
+                  role: m.role,
+                  content: m.content,
+                  images: Array.isArray(m.images) ? m.images.filter((u) => typeof u === 'string') : []
+                }))
+            }))
+            .filter((c) => c.id && c.messages.length > 0);
+          state.activeChatId = state.chats.some((c) => c.id === parsed.activeChatId)
+            ? parsed.activeChatId : null;
+          const active = state.chats.find((c) => c.id === state.activeChatId);
+          state.messages = active ? active.messages.map((m) => ({ ...m })) : [];
         }
       } catch (e) {}
     }
 
     function saveState() {
+      const toSave = { ...state, messages: [] };
       try {
-        const toSave = { ...state, messages: [] };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-      } catch (e) {}
+      } catch (e) {
+        // Storage full: drop the oldest chats and retry once.
+        try {
+          const sorted = [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+          state.chats = sorted.slice(0, Math.max(1, Math.floor(sorted.length / 2)));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, messages: [] }));
+        } catch (e2) {}
+      }
+    }
+
+    // =========================================================================
+    // Chat history (stored locally)
+    // =========================================================================
+    function ensureActiveChat() {
+      let chat = state.chats.find((c) => c.id === state.activeChatId);
+      if (!chat) {
+        chat = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          title: '',
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+          messages: []
+        };
+        state.chats.unshift(chat);
+        state.activeChatId = chat.id;
+        if (state.chats.length > 100) {
+          state.chats = [...state.chats]
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .slice(0, 100);
+        }
+      }
+      return chat;
+    }
+
+    function syncActiveChat() {
+      if (!state.activeChatId) return;
+      const chat = state.chats.find((c) => c.id === state.activeChatId);
+      if (!chat) return;
+      chat.messages = state.messages.map((m) => ({ ...m }));
+      const firstUser = state.messages.find((m) => m.role === 'user');
+      if (firstUser) {
+        chat.title = firstUser.content.replace(/\s+/g, ' ').trim().slice(0, 60);
+      }
+      chat.updatedAt = Date.now();
+      saveState();
+      renderChatList();
+    }
+
+    function renderMessages() {
+      const list = document.getElementById('messages-list');
+      const emptyState = document.getElementById('empty-state');
+      list.innerHTML = '';
+      if (state.messages.length === 0) {
+        list.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      state.messages.forEach((m) => appendMessageBubble(m.role, m.content, m.images || []));
+    }
+
+    function openChat(id) {
+      const chat = state.chats.find((c) => c.id === id);
+      if (!chat) return;
+      chatGeneration += 1;
+      state.activeChatId = chat.id;
+      state.messages = chat.messages.map((m) => ({ ...m }));
+      hideError();
+      saveState();
+      renderMessages();
+      renderChatList();
+      closeSidebar();
+    }
+
+    function startNewChat() {
+      chatGeneration += 1;
+      state.activeChatId = null;
+      state.messages = [];
+      hideError();
+      saveState();
+      renderMessages();
+      renderChatList();
+      closeSidebar();
+      document.getElementById('prompt-input').focus();
+    }
+
+    function deleteChat(id) {
+      state.chats = state.chats.filter((c) => c.id !== id);
+      if (state.activeChatId === id) {
+        chatGeneration += 1;
+        state.activeChatId = null;
+        state.messages = [];
+        renderMessages();
+      }
+      saveState();
+      renderChatList();
+    }
+
+    function renderChatList() {
+      const container = document.getElementById('chat-list');
+      if (!container) return;
+      container.innerHTML = '';
+      const chats = [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+      if (chats.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'text-xs text-[var(--text-muted)] p-3 rounded-xl border border-dashed border-[var(--border-subtle)] text-center';
+        empty.textContent = t('noChats');
+        container.appendChild(empty);
+        return;
+      }
+      chats.forEach((chat) => {
+        const row = document.createElement('div');
+        const isActive = chat.id === state.activeChatId;
+        row.className = 'group flex items-center gap-1 rounded-xl border px-2.5 py-2 cursor-pointer transition ' +
+          (isActive
+            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+            : 'border-transparent hover:bg-[var(--bg-card)]');
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const title = document.createElement('div');
+        title.className = 'text-xs font-medium text-[var(--text-main)] truncate';
+        title.textContent = chat.title || 'Chat';
+        const date = document.createElement('div');
+        date.className = 'text-[10px] text-[var(--text-muted)]';
+        date.textContent = new Date(chat.updatedAt).toLocaleDateString(
+          state.lang === 'de' ? 'de-DE' : 'en-US',
+          { day: '2-digit', month: '2-digit', year: 'numeric' });
+        info.appendChild(title);
+        info.appendChild(date);
+        info.addEventListener('click', () => openChat(chat.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = t('deleteChat');
+        delBtn.className = 'px-1.5 py-1 rounded-lg text-[11px] text-[var(--text-muted)] hover:bg-red-50 hover:text-red-700 shrink-0';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deleteChat(chat.id);
+        });
+
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function openSidebar() {
+      document.getElementById('chat-sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.remove('hidden');
+      renderChatList();
+    }
+
+    function closeSidebar() {
+      document.getElementById('chat-sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
     }
 
     function t(key) {
@@ -1215,6 +1416,9 @@
       document.getElementById('webapp-hint-title').textContent = t('webappTitle');
       document.getElementById('webapp-hint-sub').textContent = t('webappSub');
       document.getElementById('downloads-title').textContent = t('downloadsTitle');
+      document.getElementById('sidebar-title').textContent = t('chatsTitle');
+      document.getElementById('sidebar-new-chat-btn').textContent = '+ ' + t('newChat') + ' Chat';
+      renderChatList();
 
       document.getElementById('stat-label-tokens').textContent = t('statTokens');
       document.getElementById('stat-label-requests').textContent = t('statRequests');
@@ -2010,6 +2214,13 @@
       loadState();
       resolveDownloadLinks();
       applySuiteAndLanguage();
+      renderMessages();
+      renderChatList();
+
+      document.getElementById('sidebar-toggle-btn').addEventListener('click', openSidebar);
+      document.getElementById('sidebar-close-btn').addEventListener('click', closeSidebar);
+      document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
+      document.getElementById('sidebar-new-chat-btn').addEventListener('click', startNewChat);
 
       // Language Switchers
       document.getElementById('lang-de').addEventListener('click', () => {
@@ -2024,14 +2235,7 @@
       });
 
       // New Chat
-      document.getElementById('new-chat-btn').addEventListener('click', () => {
-        chatGeneration += 1;
-        state.messages = [];
-        hideError();
-        document.getElementById('messages-list').innerHTML = '';
-        document.getElementById('messages-list').classList.add('hidden');
-        document.getElementById('empty-state').classList.remove('hidden');
-      });
+      document.getElementById('new-chat-btn').addEventListener('click', startNewChat);
 
       // Header Model Quick Select
       document.getElementById('header-model-select').addEventListener('change', (e) => {
@@ -2255,8 +2459,10 @@
         isSending = true;
         const generation = chatGeneration;
 
+        ensureActiveChat();
         state.messages.push({ role: 'user', content: text });
         appendMessageBubble('user', text);
+        syncActiveChat();
 
         const loadingRow = document.getElementById('loading-row');
         const sendBtn = document.getElementById('send-btn');
@@ -2270,8 +2476,9 @@
           if (!assistantText.trim() && !(reply.images && reply.images.length > 0)) {
             throw new Error(t('emptyReplyError'));
           }
-          state.messages.push({ role: 'assistant', content: assistantText });
+          state.messages.push({ role: 'assistant', content: assistantText, images: reply.images || [] });
           appendMessageBubble('assistant', assistantText, reply.images);
+          syncActiveChat();
           await notifyResponseReady(assistantText);
         } catch (err) {
           showError(err?.message || 'Fehler bei der KI-Anfrage.');
