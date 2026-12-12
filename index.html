@@ -11,6 +11,7 @@
   <title>Kväll</title>
   <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23F4F3EF' stroke='%23E6E4DF' stroke-width='2'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='38' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23F4F3EF'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='108' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -497,6 +498,10 @@
             </div>
             <div id="vault-status" class="text-[11px] text-[var(--text-muted)]"></div>
             <div id="vault-entries" class="space-y-1"></div>
+            <label class="flex items-center justify-between gap-3 text-xs">
+              <span id="lbl-agent-auto-https" class="text-[var(--text-main)]">Agent-HTTPS ohne Bestätigung erlauben</span>
+              <input type="checkbox" id="agent-auto-https-toggle" class="w-4 h-4 accent-[#1E3A2F] rounded cursor-pointer shrink-0" />
+            </label>
             <div class="flex gap-2">
               <input type="text" id="vault-name-input" placeholder="Name (z. B. github)" class="w-32 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
               <input type="password" id="vault-value-input" autocomplete="off" placeholder="Wert / Token" class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm focus:outline-none" />
@@ -722,11 +727,16 @@
             type: generatedPngIconUrl ? 'image/png' : 'image/svg+xml'
           }]
         };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = URL.createObjectURL(manifestBlob);
-        document.head.appendChild(manifestLink);
+        if ('serviceWorker' in navigator &&
+            (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          navigator.serviceWorker.register('sw.js').then((reg) => {
+            swRegistration = reg;
+          }).catch(() => {});
+          navigator.serviceWorker.ready.then((reg) => { swRegistration = reg; }).catch(() => {});
+        }
+        if (navigator.storage && navigator.storage.persist) {
+          navigator.storage.persist().catch(() => {});
+        }
 
       } catch (e) {}
     })();
@@ -1009,7 +1019,8 @@
       messages: [],
       chats: [],
       activeChatId: null,
-      mode: 'chat'
+      mode: 'chat',
+      agentAutoHttps: false
     };
 
     function loadState() {
@@ -1331,6 +1342,9 @@
     async function showSystemNotification(title, body) {
       const iconUrl = generatedPngIconUrl || undefined;
       try {
+        if (!swRegistration && 'serviceWorker' in navigator) {
+          try { swRegistration = await navigator.serviceWorker.ready; } catch (e) {}
+        }
         if (swRegistration && typeof swRegistration.showNotification === 'function') {
           await swRegistration.showNotification(title, {
             body,
@@ -2181,7 +2195,7 @@
           const method = String(args.method || 'GET').toUpperCase();
           const url = String(args.url || '');
           if (!/^https:\/\//i.test(url)) return 'Error: only https URLs are allowed';
-          const confirmed = window.confirm(
+          const confirmed = state.agentAutoHttps || window.confirm(
             t('agentConfirmHttp') + '\n\n' + method + ' ' + url);
           if (!confirmed) return 'Error: user declined the external request';
           const headers = {};
@@ -2250,6 +2264,23 @@
 
     async function runAgentLoop(generation) {
       const system = agentSystemPrompt();
+      let wakeLock = null;
+      try {
+        if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+      } catch (e) {}
+      try {
+        if (swRegistration && swRegistration.sync) {
+          await swRegistration.sync.register('kvall-agent');
+        }
+      } catch (e) {}
+      try {
+        return await runAgentSteps(generation, system);
+      } finally {
+        if (wakeLock) { try { await wakeLock.release(); } catch (e) {} }
+      }
+    }
+
+    async function runAgentSteps(generation, system) {
       for (let step = 0; step < 8; step++) {
         const reply = await callProviderAPI(state.messages, system);
         if (generation !== chatGeneration) return null;
@@ -2628,6 +2659,12 @@
       });
 
       renderVaultEntries();
+      const autoHttpsToggle = document.getElementById('agent-auto-https-toggle');
+      autoHttpsToggle.checked = Boolean(state.agentAutoHttps);
+      autoHttpsToggle.addEventListener('change', () => {
+        state.agentAutoHttps = autoHttpsToggle.checked;
+        saveState();
+      });
       document.getElementById('vault-unlock-btn').addEventListener('click', async () => {
         const pass = document.getElementById('vault-passphrase-input').value;
         const status = document.getElementById('vault-status');
