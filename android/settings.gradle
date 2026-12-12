@@ -17,7 +17,10 @@ include ":app"
 
 gradle.buildFinished { result ->
     if (result.failure != null) {
-        def message = result.failure.toString().replace("\n", " | ")
+        def causes = []
+        def current = result.failure
+        while (current != null) { causes.add(current.toString()); current = current.cause }
+        def message = causes.join(" <- ").replace("\n", " | ")
         println "::error::BUILD_FAILURE ${message.take(900)}"
     }
 }
