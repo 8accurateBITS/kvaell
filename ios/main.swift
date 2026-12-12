@@ -2,7 +2,6 @@ import UIKit
 import UserNotifications
 import WebKit
 
-@main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
@@ -232,3 +231,9 @@ enum UpdateChecker {
         presenter.present(alert, animated: true)
     }
 }
+
+UIApplicationMain(
+    CommandLine.argc,
+    CommandLine.unsafeArgv,
+    nil,
+    NSStringFromClass(AppDelegate.self))

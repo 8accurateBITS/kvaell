@@ -16,19 +16,9 @@ android {
         buildConfigField "String", "BUILD_DATE", "\"${project.findProperty('buildDate') ?: ''}\""
     }
 
-    signingConfigs {
-        release {
-            // Debug signing so the APK can be sideloaded directly.
-            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
-        }
-    }
-
     buildTypes {
         release {
-            signingConfig signingConfigs.release
+            signingConfig signingConfigs.debug
             minifyEnabled false
         }
     }
