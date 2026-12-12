@@ -10,3 +10,5 @@ tab, open it and drag **Kvaell** into your Applications folder.
 The app is not notarized, so on first launch macOS may block it: right-click
 the app in Applications and choose **Open**, then confirm. It runs on macOS 13
 or newer, on both Apple Silicon and Intel Macs.
+
+The app icon matches the website favicon.
