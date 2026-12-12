@@ -9,7 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#FBFBF9" />
   <title>Kväll</title>
-  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23F4F3EF' stroke='%23E6E4DF' stroke-width='2'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='38' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%23F4F3EF' stroke='%23E6E4DF' stroke-width='2'/%3E%3Ctext x='32' y='34' text-anchor='middle' dominant-baseline='central' font-family='Georgia, serif' font-style='italic' font-size='38' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
   <link id="apple-touch-icon-link" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23F4F3EF'/%3E%3Ctext x='90' y='125' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-size='108' fill='%231E3A2F'%3EK%3C/text%3E%3C/svg%3E" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1460,7 +1460,7 @@
         const appleLink = document.getElementById('apple-touch-icon-link');
         if (appleLink) appleLink.href = pngUrl;
       }
-      const svgFavicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#F4F3EF" stroke="#E6E4DF" stroke-width="2"/><text x="32" y="45" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="38" fill="${accent}">${firstLetterSvg}</text></svg>`)}`;
+      const svgFavicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#F4F3EF" stroke="#E6E4DF" stroke-width="2"/><text x="32" y="34" text-anchor="middle" dominant-baseline="central" font-family="Georgia, serif" font-style="italic" font-size="38" fill="${accent}">${firstLetterSvg}</text></svg>`)}`;
       const favLink = document.getElementById('favicon-link');
       if (favLink) favLink.href = svgFavicon;
 
