@@ -317,8 +317,12 @@
           </div>
           <div id="win-browser" class="agent-win hidden absolute bg-white rounded-xl shadow-xl overflow-hidden" style="left:86px;top:20px;width:66%;height:80%">
             <div class="flex items-center justify-between px-2.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border-subtle)] text-[11px] font-semibold"><span>🌐 Browser</span><button type="button" class="win-close" data-win="browser">✕</button></div>
-            <div class="px-2.5 py-1 text-[10px] font-mono text-[var(--text-muted)] truncate" id="agent-browser-url">about:blank</div>
-            <div id="agent-browser-body" class="px-2.5 pb-2 font-mono text-[10px] overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 56px)"></div>
+            <div class="flex items-center gap-1 px-2 py-1">
+              <input id="agent-browser-url" class="flex-1 min-w-0 rounded-md border border-[var(--border-subtle)] px-1.5 py-1 text-[10px] font-mono focus:outline-none" placeholder="https://example.com" value="">
+              <button type="button" id="agent-browser-go" class="px-2 py-1 text-[10px] rounded-md bg-[var(--accent)] text-white shrink-0">Los</button>
+            </div>
+            <iframe id="agent-browser-frame" class="w-full bg-white" style="height:calc(100% - 62px);border:0" sandbox="allow-scripts allow-forms allow-popups" title="Sandbox Browser"></iframe>
+            <div id="agent-browser-body" class="hidden px-2.5 pb-2 font-mono text-[10px] overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 62px)"></div>
           </div>
           <div id="agent-cursor" class="absolute pointer-events-none transition-all duration-700 ease-in-out" style="left:50%;top:50%;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">➤</div>
           <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/35 text-white text-[10px]"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar">Sandbox</span></div>
@@ -2427,8 +2431,9 @@
           tool === 'write_file' ? String(args.content||'') : String(result||'');
         openAgentWindow('editor');
       } else if (tool === 'http_request') {
-        document.getElementById('agent-browser-url').textContent = (args.method||'GET') + ' ' + (args.url||'');
-        if (result !== undefined) document.getElementById('agent-browser-body').textContent = String(result).slice(0,2000);
+        document.getElementById('agent-browser-url').value = args.url||'';
+        if ((args.method||'GET') === 'GET' && args.url) document.getElementById('agent-browser-frame').src = args.url;
+        if (result !== undefined) { const b=document.getElementById('agent-browser-body'); b.textContent = String(result).slice(0,2000); }
         openAgentWindow('browser');
       }
     }
@@ -2460,6 +2465,26 @@
         termPrint('→ ' + String(result).slice(0,500));
         agentControl.notes.push('User ran JavaScript in the sandbox terminal: ' + code.slice(0,300) + ' Result: ' + String(result).slice(0,300));
       } catch (err) { termPrint('Error: ' + (err?.message || err)); }
+    });
+
+
+    async function navigateSandboxBrowser(rawUrl) {
+      let url = String(rawUrl || '').trim();
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const input = document.getElementById('agent-browser-url');
+      const frame = document.getElementById('agent-browser-frame');
+      const body = document.getElementById('agent-browser-body');
+      input.value = url;
+      frame.classList.remove('hidden'); body.classList.add('hidden');
+      frame.src = url;
+      agentLog('🌐 ' + url);
+      agentControl.notes.push('User opened in the sandbox browser: ' + url);
+    }
+    document.getElementById('agent-browser-go').addEventListener('click', () =>
+      navigateSandboxBrowser(document.getElementById('agent-browser-url').value));
+    document.getElementById('agent-browser-url').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') navigateSandboxBrowser(e.currentTarget.value);
     });
 
     document.getElementById('agent-pause-btn').addEventListener('click', (e) => {
