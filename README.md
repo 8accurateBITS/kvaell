@@ -12,3 +12,7 @@ the app in Applications and choose **Open**, then confirm. It runs on macOS 13
 or newer, on both Apple Silicon and Intel Macs.
 
 The app icon matches the website favicon.
+
+On the first launch of each day, the app checks GitHub Releases for a newer
+version and offers to download and install it. You can also check manually
+via the app menu.

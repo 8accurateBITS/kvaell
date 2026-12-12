@@ -29,7 +29,9 @@ cp "$ROOT/index.html" "$APP_DIR/Contents/Resources/index.html"
 echo "Rendering app icon from the website favicon..."
 swift "$ROOT/macos/make-icon.swift" "$BUILD_DIR/AppIcon.iconset"
 iconutil -c icns "$BUILD_DIR/AppIcon.iconset" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
-sed "s/__VERSION__/$VERSION/g" "$ROOT/macos/Info.plist" > "$APP_DIR/Contents/Info.plist"
+BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__BUILD_DATE__/$BUILD_DATE/g" \
+    "$ROOT/macos/Info.plist" > "$APP_DIR/Contents/Info.plist"
 
 # Ad-hoc signature so the app can run on Apple Silicon. The app is not
 # notarized, so macOS will ask users to confirm the first launch.

@@ -42,6 +42,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
            let resourceURL = Bundle.main.resourceURL {
             webView.loadFileURL(indexURL, allowingReadAccessTo: resourceURL)
         }
+
+        UpdateChecker.checkOnFirstLaunchOfDay()
+    }
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        UpdateChecker.check(manual: true)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -55,6 +61,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let appMenuItem = NSMenuItem()
         let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Nach Updates suchen…",
+                        action: #selector(checkForUpdates(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Quit Kväll", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appMenuItem.submenu = appMenu
         mainMenu.addItem(appMenuItem)
@@ -198,3 +207,168 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.regular)
 app.run()
+
+
+// MARK: - Updates
+
+/// Checks GitHub Releases for a newer build on the first launch of each day
+/// (and on demand from the app menu) and installs it after confirmation.
+enum UpdateChecker {
+    private static let latestReleaseURL =
+        URL(string: "https://api.github.com/repos/8accurateBITS/kvaell/releases/latest")!
+    private static let lastCheckDayKey = "lastUpdateCheckDay"
+    private static var isChecking = false
+
+    static func checkOnFirstLaunchOfDay() {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: Date())
+        guard UserDefaults.standard.string(forKey: lastCheckDayKey) != today else { return }
+        check(manual: false)
+    }
+
+    static func check(manual: Bool) {
+        guard !isChecking else { return }
+        isChecking = true
+
+        var request = URLRequest(url: latestReleaseURL)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("Kvaell", forHTTPHeaderField: "User-Agent")
+        request.timeoutInterval = 20
+
+        URLSession.shared.dataTask(with: request) { data, _, error in
+            DispatchQueue.main.async {
+                isChecking = false
+                guard error == nil, let data,
+                      let release = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let tag = release["tag_name"] as? String,
+                      let publishedAt = release["published_at"] as? String,
+                      let assets = release["assets"] as? [[String: Any]],
+                      let dmgAsset = assets.first(where: {
+                          ($0["name"] as? String)?.hasSuffix(".dmg") == true
+                      }),
+                      let downloadString = dmgAsset["browser_download_url"] as? String,
+                      let downloadURL = URL(string: downloadString) else {
+                    if manual {
+                        showAlert(title: "Update-Prüfung fehlgeschlagen",
+                                  message: "Die neueste Version konnte nicht abgerufen werden. Bitte prüfe deine Internetverbindung.")
+                    }
+                    return
+                }
+
+                // Only remember the day after a successful check, so a
+                // failed attempt is retried on the next launch.
+                let formatter = DateFormatter()
+                formatter.dateFormat = "yyyy-MM-dd"
+                UserDefaults.standard.set(formatter.string(from: Date()), forKey: lastCheckDayKey)
+
+                if isNewer(tag: tag, publishedAt: publishedAt) {
+                    offerUpdate(tag: tag, downloadURL: downloadURL)
+                } else if manual {
+                    showAlert(title: "Kväll ist aktuell",
+                              message: "Du nutzt bereits die neueste Version (\(currentVersion)).")
+                }
+            }
+        }.resume()
+    }
+
+    private static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
+    private static func isNewer(tag: String, publishedAt: String) -> Bool {
+        guard tag != currentVersion else { return false }
+        // Versions look like YYYY.MM.DD-<sha>; the sha cannot be ordered,
+        // so compare the release date with this build's creation date.
+        guard let buildDateString = Bundle.main.infoDictionary?["KvaellBuildDate"] as? String else {
+            return tag > currentVersion
+        }
+        let iso = ISO8601DateFormatter()
+        guard let buildDate = iso.date(from: buildDateString),
+              let releaseDate = iso.date(from: publishedAt) else {
+            return tag > currentVersion
+        }
+        return releaseDate > buildDate
+    }
+
+    private static func offerUpdate(tag: String, downloadURL: URL) {
+        let alert = NSAlert()
+        alert.messageText = "Update verfügbar"
+        alert.informativeText = "Kväll \(tag) ist verfügbar (installiert: \(currentVersion)). "
+            + "Das Update wird heruntergeladen, installiert und die App startet danach neu."
+        alert.addButton(withTitle: "Installieren")
+        alert.addButton(withTitle: "Später")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        downloadAndInstall(downloadURL)
+    }
+
+    private static func downloadAndInstall(_ downloadURL: URL) {
+        URLSession.shared.downloadTask(with: downloadURL) { location, _, error in
+            DispatchQueue.main.async {
+                guard error == nil, let location else {
+                    showAlert(title: "Download fehlgeschlagen",
+                              message: "Das Update konnte nicht heruntergeladen werden.")
+                    return
+                }
+                let dmgURL = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("Kvaell-update.dmg")
+                try? FileManager.default.removeItem(at: dmgURL)
+                do {
+                    try FileManager.default.moveItem(at: location, to: dmgURL)
+                    try install(dmgURL: dmgURL)
+                } catch {
+                    showAlert(title: "Installation fehlgeschlagen",
+                              message: "Das Update konnte nicht installiert werden: \(error.localizedDescription)")
+                }
+            }
+        }.resume()
+    }
+
+    private static func install(dmgURL: URL) throws {
+        // Install over the running app, or into /Applications when the app
+        // was started from a mounted DMG or another temporary location.
+        let bundlePath = Bundle.main.bundlePath
+        let targetPath = bundlePath.hasPrefix("/Applications/")
+            ? bundlePath
+            : "/Applications/Kvaell.app"
+
+        // A helper script waits for this process to exit, swaps the app
+        // bundle, removes the quarantine flag and relaunches the app.
+        let script = """
+        #!/bin/bash
+        PID="$1"
+        DMG="$2"
+        TARGET="$3"
+        while kill -0 "$PID" 2>/dev/null; do sleep 0.2; done
+        MOUNT="$(mktemp -d /tmp/kvaell-update.XXXXXX)"
+        hdiutil attach -nobrowse -mountpoint "$MOUNT" "$DMG" >/dev/null || exit 1
+        rm -rf "$TARGET"
+        cp -R "$MOUNT/Kvaell.app" "$TARGET"
+        hdiutil detach "$MOUNT" >/dev/null
+        xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null
+        open "$TARGET"
+        """
+        let scriptURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kvaell-install-update.sh")
+        try script.write(to: scriptURL, atomically: true, encoding: .utf8)
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/bash")
+        process.arguments = [
+            scriptURL.path,
+            String(ProcessInfo.processInfo.processIdentifier),
+            dmgURL.path,
+            targetPath,
+        ]
+        try process.run()
+        NSApp.terminate(nil)
+    }
+
+    private static func showAlert(title: String, message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+}
