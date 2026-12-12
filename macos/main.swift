@@ -317,7 +317,6 @@ enum UpdateChecker {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         let today = formatter.string(from: Date())
-        guard UserDefaults.standard.string(forKey: lastCheckDayKey) != today else { return }
         check(manual: false)
     }
 
@@ -393,16 +392,7 @@ enum UpdateChecker {
     }
 
     private static func offerUpdate(tag: String, downloadURL: URL) {
-        let alert = NSAlert()
-        alert.messageText = "Update verfügbar"
-        alert.informativeText = "Kväll \(tag) ist verfügbar (installiert: \(currentVersion)). "
-            + "Das Update wird heruntergeladen, installiert und die App startet danach neu."
-        alert.addButton(withTitle: "Installieren")
-        alert.addButton(withTitle: "Später")
-        guard alert.runModal() == .alertFirstButtonReturn else {
-            UpdateSplash.shared.hide()
-            return
-        }
+        // Always jump straight to the newest release and install automatically.
         downloadAndInstall(downloadURL)
     }
 

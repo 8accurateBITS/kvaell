@@ -157,7 +157,6 @@ enum UpdateChecker {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         let today = formatter.string(from: Date())
-        guard UserDefaults.standard.string(forKey: lastCheckDayKey) != today else { return }
 
         var request = URLRequest(url: latestReleaseURL)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")

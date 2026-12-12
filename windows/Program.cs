@@ -211,11 +211,6 @@ internal static class UpdateChecker
         var today = DateTime.Now.ToString("yyyy-MM-dd");
         try
         {
-            if (File.Exists(SettingsPath) &&
-                (await File.ReadAllTextAsync(SettingsPath)).Trim() == today)
-            {
-                return;
-            }
 
             using var splash = new UpdateSplash();
             splash.Show(owner);
@@ -246,14 +241,7 @@ internal static class UpdateChecker
 
             if (!IsNewer(tag, publishedAt)) return;
 
-            splash.TopMost = false;
-            var answer = MessageBox.Show(owner,
-                $"Kväll {tag} ist verfügbar (installiert: {CurrentVersion}). " +
-                "Das Update wird heruntergeladen, installiert und die App startet danach neu.",
-                "Update verfügbar",
-                MessageBoxButtons.OKCancel,
-                MessageBoxIcon.Information);
-            if (answer != DialogResult.OK) return;
+            // Jump straight to newest release, install automatically.
 
             splash.SetStatus("Installing Update…");
             splash.TopMost = true;

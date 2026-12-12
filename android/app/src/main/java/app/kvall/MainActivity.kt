@@ -142,7 +142,6 @@ object UpdateChecker {
     fun checkOnFirstLaunchOfDay(activity: Activity) {
         val prefs = activity.getSharedPreferences("updates", Activity.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        if (prefs.getString("lastUpdateCheckDay", null) == today) return
 
         thread {
             try {
@@ -167,19 +166,8 @@ object UpdateChecker {
                 prefs.edit().putString("lastUpdateCheckDay", today).apply()
                 if (!isNewer(tag, publishedAt)) return@thread
 
-                activity.runOnUiThread {
-                    AlertDialog.Builder(activity)
-                        .setTitle("Update verfügbar")
-                        .setMessage(
-                            "Kväll $tag ist verfügbar " +
-                                "(installiert: ${BuildConfig.VERSION_NAME}). " +
-                                "Das Update wird heruntergeladen und installiert.")
-                        .setPositiveButton("Installieren") { _, _ ->
-                            downloadAndInstall(activity, downloadUrl)
-                        }
-                        .setNegativeButton("Später", null)
-                        .show()
-                }
+                // Jump straight to newest release, install automatically.
+                downloadAndInstall(activity, downloadUrl)
             } catch (_: Exception) {
                 // Offline or API error: retry on the next launch.
             }
