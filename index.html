@@ -222,6 +222,17 @@
             </svg>
           </button>
         </div>
+        <!-- App Downloads -->
+        <div class="max-w-md mx-auto pt-1">
+          <div id="downloads-title" class="text-xs font-medium text-[var(--text-muted)] mb-2">Kväll als App herunterladen</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <a data-download=".dmg" href="https://github.com/8accurateBITS/kvaell/releases/latest" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition text-xs font-medium text-[var(--text-main)]">macOS</a>
+            <a data-download=".ipa" href="https://github.com/8accurateBITS/kvaell/releases/latest" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition text-xs font-medium text-[var(--text-main)]">iPhone</a>
+            <a data-download=".apk" href="https://github.com/8accurateBITS/kvaell/releases/latest" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition text-xs font-medium text-[var(--text-main)]">Android</a>
+            <a data-download=".exe" href="https://github.com/8accurateBITS/kvaell/releases/latest" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)]/80 hover:bg-[var(--bg-card)] transition text-xs font-medium text-[var(--text-main)]">Windows</a>
+          </div>
+          <div id="downloads-version" class="text-[11px] text-[var(--text-muted)] mt-2"></div>
+        </div>
       </div>
 
       <!-- Messages List -->
@@ -655,27 +666,6 @@
         manifestLink.href = URL.createObjectURL(manifestBlob);
         document.head.appendChild(manifestLink);
 
-        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-          const swCode = `
-            self.addEventListener('install', (e) => self.skipWaiting());
-            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-            self.addEventListener('notificationclick', (event) => {
-              event.notification.close();
-              event.waitUntil(
-                self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-                  for (const client of clients) {
-                    if ('focus' in client) return client.focus();
-                  }
-                  if (self.clients.openWindow) return self.clients.openWindow('./');
-                })
-              );
-            });
-          `;
-          const swDataUrl = 'data:application/javascript;charset=utf-8,' + encodeURIComponent(swCode);
-          navigator.serviceWorker.register(swDataUrl).then((reg) => {
-            swRegistration = reg;
-          }).catch(() => {});
-        }
       } catch (e) {}
     })();
 
@@ -794,7 +784,9 @@
         tutAndroidHeading: 'Android (Chrome)',
         tutAndroidSteps: '<li>Tippe oben rechts auf das <strong>Dreipunkt-Menü (⋮)</strong>.</li><li>Wähle <strong>„Zum Startbildschirm hinzufügen“</strong> oder <strong>„App installieren“</strong>.</li><li>Bestätige und öffne Kväll vom Startbildschirm, um App-Mitteilungen zu nutzen.</li>',
         tutDone: 'Verstanden',
-        missingKeyError: 'Bitte hinterlege zuerst einen API-Schlüssel in den Einstellungen.'
+        missingKeyError: 'Bitte hinterlege zuerst einen API-Schlüssel in den Einstellungen.',
+        downloadsTitle: 'Kväll als App herunterladen',
+        emptyReplyError: 'Die KI hat eine leere Antwort gesendet. Bitte erneut versuchen.'
       },
       en: {
         newChat: 'New',
@@ -884,7 +876,9 @@
         tutAndroidHeading: 'Android (Chrome)',
         tutAndroidSteps: '<li>Tap the <strong>three-dot menu (⋮)</strong> in the top right.</li><li>Select <strong>“Add to Home screen”</strong> or <strong>“Install app”</strong>.</li><li>Confirm and launch Kväll from your home screen to enable app notifications.</li>',
         tutDone: 'Got it',
-        missingKeyError: 'Please save an API key in Settings first.'
+        missingKeyError: 'Please save an API key in Settings first.',
+        downloadsTitle: 'Download Kväll as an app',
+        emptyReplyError: 'The AI sent an empty response. Please try again.'
       }
     };
 
@@ -951,6 +945,22 @@
             },
             messages: []
           };
+          if (!MODELS[state.provider]) state.provider = 'openrouter';
+          if (!I18N[state.lang]) state.lang = 'de';
+          Object.keys(state.keys).forEach((k) => {
+            if (typeof state.keys[k] !== 'string') state.keys[k] = '';
+          });
+          ['tokens', 'requests', 'cost'].forEach((k) => {
+            const value = Number(state.stats[k]);
+            state.stats[k] = Number.isFinite(value) && value > 0 ? value : 0;
+          });
+          ['name', 'accent', 'greeting', 'subtitle', 'systemPrompt'].forEach((k) => {
+            if (typeof state.suite[k] !== 'string') state.suite[k] = state.suite[k] == null ? '' : String(state.suite[k]);
+          });
+          if (!state.suite.name) state.suite.name = 'Kväll';
+          if (!/^#[0-9a-fA-F]{6}$/.test(state.suite.accent)) state.suite.accent = '#1E3A2F';
+          state.suite.customFeatures = state.suite.customFeatures.filter(
+            (f) => f && typeof f === 'object');
         }
       } catch (e) {}
     }
@@ -967,7 +977,7 @@
     }
 
     function currentModelId() {
-      return state.models[state.provider] || MODELS[state.provider][0].id;
+      return state.models[state.provider] || (MODELS[state.provider] || MODELS.openrouter)[0].id;
     }
 
     function hasCurrentKey() {
@@ -995,28 +1005,33 @@
       if (banner) banner.classList.add('hidden');
     }
 
-    function copyTextToClipboard(text, btnEl) {
+    async function copyTextToClipboard(text, btnEl) {
+      let copied = false;
       try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        if (btnEl) {
-          const prev = btnEl.textContent;
-          btnEl.textContent = t('copied');
-          setTimeout(() => { btnEl.textContent = prev; }, 1500);
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
         }
       } catch (e) {}
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          ta.remove();
+        } catch (e) {}
+      }
+      if (btnEl) {
+        const prev = btnEl.textContent;
+        btnEl.textContent = copied ? t('copied') : '✕';
+        setTimeout(() => { btnEl.textContent = prev; }, 1400);
+      }
     }
 
-    // =========================================================================
-    // 3. Notifications (PC Desktop & Mobile Web-App)
-    // =========================================================================
     function isIosDevice() {
       return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
@@ -1145,6 +1160,7 @@
       const appName = isSuite && state.suite.name.trim() ? state.suite.name.trim() : 'Kväll';
       const accent = isSuite && state.suite.accent ? state.suite.accent : '#1E3A2F';
       const firstLetter = appName.charAt(0).toUpperCase() || 'K';
+      const firstLetterSvg = firstLetter.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
       document.documentElement.style.setProperty('--accent', accent);
       document.title = appName;
@@ -1165,7 +1181,7 @@
         const appleLink = document.getElementById('apple-touch-icon-link');
         if (appleLink) appleLink.href = pngUrl;
       }
-      const svgFavicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#F4F3EF" stroke="#E6E4DF" stroke-width="2"/><text x="32" y="45" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="38" fill="${accent}">${firstLetter}</text></svg>`)}`;
+      const svgFavicon = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#F4F3EF" stroke="#E6E4DF" stroke-width="2"/><text x="32" y="45" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="38" fill="${accent}">${firstLetterSvg}</text></svg>`)}`;
       const favLink = document.getElementById('favicon-link');
       if (favLink) favLink.href = svgFavicon;
 
@@ -1198,6 +1214,7 @@
 
       document.getElementById('webapp-hint-title').textContent = t('webappTitle');
       document.getElementById('webapp-hint-sub').textContent = t('webappSub');
+      document.getElementById('downloads-title').textContent = t('downloadsTitle');
 
       document.getElementById('stat-label-tokens').textContent = t('statTokens');
       document.getElementById('stat-label-requests').textContent = t('statRequests');
@@ -1568,6 +1585,30 @@
       }
     }
 
+    function sanitizeHtml(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const blocked = 'script, iframe, object, embed, form, link, meta, base, title, style';
+      doc.querySelectorAll(blocked).forEach((el) => el.remove());
+      doc.querySelectorAll('*').forEach((el) => {
+        [...el.attributes].forEach((attr) => {
+          const name = attr.name.toLowerCase();
+          const value = attr.value.trim().toLowerCase();
+          if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction') {
+            el.removeAttribute(attr.name);
+          } else if ((name === 'href' || name === 'src' || name === 'xlink:href') &&
+                     (value.startsWith('javascript:') || value.startsWith('vbscript:') ||
+                      (value.startsWith('data:') && !value.startsWith('data:image/')))) {
+            el.removeAttribute(attr.name);
+          }
+        });
+        if (el.tagName === 'A') {
+          el.setAttribute('target', '_blank');
+          el.setAttribute('rel', 'noopener noreferrer');
+        }
+      });
+      return doc.body.innerHTML;
+    }
+
     function appendMessageBubble(role, content, images = []) {
       const emptyState = document.getElementById('empty-state');
       const list = document.getElementById('messages-list');
@@ -1596,7 +1637,7 @@
         }
 
         if (window.marked) {
-          bubble.innerHTML = marked.parse(mdText);
+          bubble.innerHTML = sanitizeHtml(marked.parse(mdText));
         } else {
           bubble.textContent = mdText;
         }
@@ -1696,6 +1737,54 @@
       return parts.join('\n\n');
     }
 
+    async function fetchJsonWithTimeout(url, options) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 120000);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        const raw = await res.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch (e) { data = {}; }
+        return { res, data };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error(state.lang === 'de'
+            ? 'Die Anfrage hat zu lange gedauert (Timeout). Bitte erneut versuchen.'
+            : 'The request timed out. Please try again.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function extractTextContent(content) {
+      if (typeof content === 'string') return content;
+      if (Array.isArray(content)) {
+        return content.map((part) => {
+          if (typeof part === 'string') return part;
+          return part?.text || part?.content || '';
+        }).join('');
+      }
+      return '';
+    }
+
+    function mergeConsecutiveRoles(messagesArray) {
+      const merged = [];
+      messagesArray.forEach((m) => {
+        if (!m || typeof m.content !== 'string' || !m.content.trim()) return;
+        const role = m.role === 'assistant' ? 'assistant' : 'user';
+        const last = merged[merged.length - 1];
+        if (last && last.role === role) {
+          last.content += '\n\n' + m.content;
+        } else {
+          merged.push({ role, content: m.content });
+        }
+      });
+      while (merged.length > 0 && merged[0].role !== 'user') merged.shift();
+      return merged;
+    }
+
     async function callProviderAPI(messagesArray, overrideSystem = null) {
       const provider = state.provider;
       const apiKey = (state.keys[provider] || '').trim();
@@ -1712,7 +1801,7 @@
         if (systemText) apiMessages.push({ role: 'system', content: systemText });
         messagesArray.forEach((m) => apiMessages.push({ role: m.role, content: m.content }));
 
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        const { res, data } = await fetchJsonWithTimeout('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${apiKey}`,
@@ -1726,13 +1815,12 @@
           })
         });
 
-        const data = await res.json();
         if (!res.ok) {
           throw new Error(data?.error?.message || `OpenRouter HTTP ${res.status}`);
         }
 
         const choice = data.choices?.[0]?.message || {};
-        const text = choice.content || '';
+        const text = extractTextContent(choice.content);
         const images = Array.isArray(choice.images)
           ? choice.images.map((im) => im?.image_url?.url || im?.url).filter(Boolean)
           : [];
@@ -1751,7 +1839,7 @@
       }
 
       if (provider === 'gemini') {
-        const contents = messagesArray.map((m) => ({
+        const contents = mergeConsecutiveRoles(messagesArray).map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
           parts: [{ text: m.content }]
         }));
@@ -1762,15 +1850,18 @@
         }
 
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(url, {
+        const { res, data } = await fetchJsonWithTimeout(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
         if (!res.ok) {
           throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+        }
+        const blockReason = data.promptFeedback?.blockReason;
+        if (blockReason) {
+          throw new Error(`Gemini: ${blockReason}`);
         }
 
         const parts = data.candidates?.[0]?.content?.parts || [];
@@ -1787,7 +1878,7 @@
         if (systemText) apiMessages.push({ role: 'system', content: systemText });
         messagesArray.forEach((m) => apiMessages.push({ role: m.role, content: m.content }));
 
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        const { res, data } = await fetchJsonWithTimeout('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${apiKey}`,
@@ -1796,22 +1887,21 @@
           body: JSON.stringify({ model, messages: apiMessages })
         });
 
-        const data = await res.json();
         if (!res.ok) {
           throw new Error(data?.error?.message || `OpenAI HTTP ${res.status}`);
         }
-        return { text: data.choices?.[0]?.message?.content || '', images: [] };
+        return { text: extractTextContent(data.choices?.[0]?.message?.content), images: [] };
       }
 
       if (provider === 'anthropic') {
         const payload = {
           model,
           max_tokens: 2048,
-          messages: messagesArray.map((m) => ({ role: m.role, content: m.content }))
+          messages: mergeConsecutiveRoles(messagesArray)
         };
         if (systemText) payload.system = systemText;
 
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
+        const { res, data } = await fetchJsonWithTimeout('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
             'x-api-key': apiKey,
@@ -1822,7 +1912,6 @@
           body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
         if (!res.ok) {
           throw new Error(data?.error?.message || `Anthropic HTTP ${res.status}`);
         }
@@ -1837,6 +1926,8 @@
     // 8. Event Wiring & Initialization
     // =========================================================================
     let modalProvider = 'openrouter';
+    let isSending = false;
+    let chatGeneration = 0;
 
     function syncModalProviderUI() {
       document.querySelectorAll('.provider-pill').forEach((btn) => {
@@ -1897,8 +1988,27 @@
       document.getElementById('settings-modal').classList.remove('hidden');
     }
 
+    async function resolveDownloadLinks() {
+      try {
+        const res = await fetch('https://api.github.com/repos/8accurateBITS/kvaell/releases/latest', {
+          headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (!res.ok) return;
+        const release = await res.json();
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        document.querySelectorAll('[data-download]').forEach((link) => {
+          const asset = assets.find((a) => a.name && a.name.endsWith(link.dataset.download));
+          if (asset && asset.browser_download_url) link.href = asset.browser_download_url;
+        });
+        if (release.tag_name) {
+          document.getElementById('downloads-version').textContent = release.tag_name;
+        }
+      } catch (e) {}
+    }
+
     function initApp() {
       loadState();
+      resolveDownloadLinks();
       applySuiteAndLanguage();
 
       // Language Switchers
@@ -1915,6 +2025,7 @@
 
       // New Chat
       document.getElementById('new-chat-btn').addEventListener('click', () => {
+        chatGeneration += 1;
         state.messages = [];
         hideError();
         document.getElementById('messages-list').innerHTML = '';
@@ -2042,7 +2153,14 @@
           const builderSys = 'Du bist ein Feature-Architekt für die minimalistische KI-App Kväll. Antworte ausschließlich mit einem gültigen JSON-Objekt ohne Markdown-Backticks im Format: {"title":"Kurzer Feature-Name","instruction":"Klare System-Anweisung für Kväll","quickPrompt":"Optionaler Beispiel-Prompt für den Nutzer"}';
           const result = await callProviderAPI([{ role: 'user', content: userIdea }], builderSys);
           const cleaned = (result.text || '').replace(/```json|```/gi, '').trim();
-          const parsed = JSON.parse(cleaned);
+          let parsed;
+          try {
+            parsed = JSON.parse(cleaned);
+          } catch (parseErr) {
+            const match = cleaned.match(/\{[\s\S]*\}/);
+            if (!match) throw parseErr;
+            parsed = JSON.parse(match[0]);
+          }
 
           state.suite.enabled = true;
           state.suite.customFeatures.push({
@@ -2056,18 +2174,7 @@
           promptEl.value = '';
           statusEl.textContent = t('featCreated');
         } catch (err) {
-          // Fallback: save directly as custom feature rule if JSON parsing fails
-          state.suite.enabled = true;
-          state.suite.customFeatures.push({
-            title: userIdea.slice(0, 36),
-            instruction: userIdea,
-            quickPrompt: userIdea
-          });
-          saveState();
-          applySuiteAndLanguage();
-          renderCustomFeaturesList();
-          promptEl.value = '';
-          statusEl.textContent = t('featCreated');
+          statusEl.textContent = err?.message || t('featNeedPrompt');
         } finally {
           btn.disabled = false;
         }
@@ -2122,7 +2229,7 @@
         promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
       });
       promptInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
           document.getElementById('composer-form').requestSubmit();
         }
@@ -2131,6 +2238,7 @@
       // Composer Submit
       document.getElementById('composer-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isSending) return;
         hideError();
 
         const text = promptInput.value.trim();
@@ -2144,6 +2252,8 @@
 
         promptInput.value = '';
         promptInput.style.height = 'auto';
+        isSending = true;
+        const generation = chatGeneration;
 
         state.messages.push({ role: 'user', content: text });
         appendMessageBubble('user', text);
@@ -2155,13 +2265,18 @@
 
         try {
           const reply = await callProviderAPI(state.messages);
+          if (generation !== chatGeneration) return;
           const assistantText = reply.text || '';
+          if (!assistantText.trim() && !(reply.images && reply.images.length > 0)) {
+            throw new Error(t('emptyReplyError'));
+          }
           state.messages.push({ role: 'assistant', content: assistantText });
           appendMessageBubble('assistant', assistantText, reply.images);
           await notifyResponseReady(assistantText);
         } catch (err) {
           showError(err?.message || 'Fehler bei der KI-Anfrage.');
         } finally {
+          isSending = false;
           loadingRow.classList.add('hidden');
           sendBtn.disabled = false;
         }
