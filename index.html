@@ -292,8 +292,36 @@
       <!-- Agent Live View / Takeover -->
       <div id="agent-live" class="hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-3 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="flex items-center gap-2"><span id="agent-mascot" style="display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#F4F3EF;border:1px solid #E6E4DF;font-family:Georgia,serif;font-style:italic;font-weight:700;color:#1E3A2F;font-size:20px;animation:kvallBob 1.2s ease-in-out infinite">K</span><span class="text-xs font-semibold"><span id="agent-live-title">Agent arbeitet</span><span class="kvall-dots"><span>.</span><span>.</span><span>.</span></span></span></span>
+          <span class="text-xs font-semibold">🖥 <span id="agent-live-title">Agent arbeitet</span></span></span>
           <span id="agent-live-status" class="text-[11px] text-[var(--text-muted)]"></span>
+        </div>
+        <div id="agent-desktop" class="relative rounded-xl overflow-hidden border border-[var(--border-subtle)]" style="height:280px;background:linear-gradient(160deg,#1E3A2F,#2d5a48 55%,#7fb069)">
+          <div class="absolute left-2 top-2 flex flex-col gap-2 text-white text-[10px] text-center">
+            <button type="button" data-win="files" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">🗂️</span>Dateien</button>
+            <button type="button" data-win="terminal" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">⌨️</span>Terminal</button>
+            <button type="button" data-win="editor" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">📝</span>Editor</button>
+            <button type="button" data-win="browser" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">🌐</span>Browser</button>
+          </div>
+          <div id="win-files" class="agent-win hidden absolute bg-white rounded-xl shadow-xl overflow-hidden" style="left:76px;top:14px;width:62%;height:78%">
+            <div class="flex items-center justify-between px-2.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border-subtle)] text-[11px] font-semibold"><span>🗂️ Dateien</span><button type="button" class="win-close" data-win="files">✕</button></div>
+            <div id="agent-file-list" class="p-2 flex flex-wrap gap-2 content-start overflow-y-auto" style="height:calc(100% - 30px)"></div>
+          </div>
+          <div id="win-editor" class="agent-win hidden absolute bg-white rounded-xl shadow-xl overflow-hidden" style="left:96px;top:30px;width:66%;height:80%">
+            <div class="flex items-center justify-between px-2.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border-subtle)] text-[11px] font-semibold"><span id="agent-editor-title">📝 Editor</span><span class="flex gap-2"><button type="button" id="agent-editor-save">💾</button><button type="button" class="win-close" data-win="editor">✕</button></span></div>
+            <textarea id="agent-editor-text" class="w-full font-mono text-[11px] p-2 focus:outline-none resize-none" style="height:calc(100% - 30px)" placeholder="Datei öffnen oder hier schreiben …"></textarea>
+          </div>
+          <div id="win-terminal" class="agent-win hidden absolute bg-black/90 rounded-xl shadow-xl overflow-hidden" style="left:76px;top:44px;width:68%;height:76%">
+            <div class="flex items-center justify-between px-2.5 py-1.5 bg-white/10 text-white text-[11px] font-semibold"><span>⌨️ Terminal (Sandbox)</span><button type="button" class="win-close" data-win="terminal">✕</button></div>
+            <div id="agent-term-out" class="font-mono text-[11px] text-green-200 p-2 overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 62px)"></div>
+            <div class="flex items-center gap-1 px-2 pb-2"><span class="text-green-400 font-mono text-[11px]">$</span><input id="agent-term-in" class="flex-1 bg-transparent text-green-100 font-mono text-[11px] focus:outline-none" placeholder="JavaScript eingeben, Enter = ausführen"></div>
+          </div>
+          <div id="win-browser" class="agent-win hidden absolute bg-white rounded-xl shadow-xl overflow-hidden" style="left:86px;top:20px;width:66%;height:80%">
+            <div class="flex items-center justify-between px-2.5 py-1.5 bg-[var(--bg-card)] border-b border-[var(--border-subtle)] text-[11px] font-semibold"><span>🌐 Browser</span><button type="button" class="win-close" data-win="browser">✕</button></div>
+            <div class="px-2.5 py-1 text-[10px] font-mono text-[var(--text-muted)] truncate" id="agent-browser-url">about:blank</div>
+            <div id="agent-browser-body" class="px-2.5 pb-2 font-mono text-[10px] overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 56px)"></div>
+          </div>
+          <div id="agent-cursor" class="absolute pointer-events-none transition-all duration-700 ease-in-out" style="left:50%;top:50%;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">➤</div>
+          <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/35 text-white text-[10px]"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar">Sandbox</span></div>
         </div>
         <div id="agent-live-log" class="font-mono text-[11px] leading-relaxed bg-black/85 text-green-200 rounded-xl p-2.5 h-36 overflow-y-auto whitespace-pre-wrap break-words"></div>
         <div class="flex flex-wrap gap-1.5">
@@ -2302,6 +2330,7 @@
         }
         appendAgentToolBubble(call.tool);
         agentLog(describeToolHuman(call.tool, call.args));
+        showToolOnDesktop(call.tool, call.args);
         if (call.tool === 'run_javascript') agentLog('$ ' + String(call.args.code||'').slice(0,300));
         await humanPause(500, 1400);
         await waitWhilePaused();
@@ -2313,6 +2342,7 @@
           result = 'Error: ' + (err?.message || String(err));
         }
         agentLog('→ ' + String(result).slice(0,300));
+        showToolOnDesktop(call.tool, call.args, result);
         if (generation !== chatGeneration) return null;
         state.messages.push({ role: 'assistant', content: text });
         state.messages.push({ role: 'user', content: 'Tool result (' + call.tool + '):\n' + result });
@@ -2337,6 +2367,100 @@
         state.mode === 'agent' ? t('agentWorking') : t('thinking').replace('Kväll', appName);
     }
 
+
+
+    // --- Graphical sandbox desktop ---
+    let agentEditorFile = null;
+    function openAgentWindow(name) {
+      document.querySelectorAll('.agent-win').forEach(w => w.classList.add('hidden'));
+      const win = document.getElementById('win-' + name);
+      if (win) win.classList.remove('hidden');
+      document.getElementById('agent-taskbar').textContent = 'Sandbox · ' + name;
+      moveAgentCursorTo(win || document.getElementById('agent-desktop'));
+      if (name === 'files') renderAgentFiles();
+    }
+    function moveAgentCursorTo(el) {
+      const desk = document.getElementById('agent-desktop');
+      const cursor = document.getElementById('agent-cursor');
+      if (!desk || !cursor || !el) return;
+      const d = desk.getBoundingClientRect(), r = el.getBoundingClientRect();
+      cursor.style.left = Math.max(4, r.left - d.left + Math.min(60, r.width/2)) + 'px';
+      cursor.style.top = Math.max(4, r.top - d.top + 14) + 'px';
+    }
+    function renderAgentFiles() {
+      const list = document.getElementById('agent-file-list');
+      const files = loadAgentFiles();
+      const names = Object.keys(files).sort();
+      list.innerHTML = names.length ? '' : '<span class="text-[11px] text-[var(--text-muted)]">Keine Dateien</span>';
+      names.forEach(name => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'flex flex-col items-center gap-0.5 w-16 py-1.5 rounded-lg hover:bg-[var(--bg-card)] text-[10px] break-all';
+        b.innerHTML = '<span class="text-2xl">📄</span>';
+        b.appendChild(document.createTextNode(name));
+        b.addEventListener('click', () => {
+          agentEditorFile = name;
+          document.getElementById('agent-editor-title').textContent = '📝 ' + name;
+          document.getElementById('agent-editor-text').value = files[name];
+          openAgentWindow('editor');
+          agentLog('🗂️ ' + name);
+        });
+        list.appendChild(b);
+      });
+    }
+    function termPrint(text) {
+      const out = document.getElementById('agent-term-out');
+      out.textContent += text + '\n';
+      out.scrollTop = out.scrollHeight;
+    }
+    function showToolOnDesktop(tool, args, result) {
+      if (tool === 'run_javascript') {
+        openAgentWindow('terminal');
+        termPrint('$ ' + String(args.code||'').slice(0,300));
+        if (result !== undefined) termPrint('→ ' + String(result).slice(0,500));
+      } else if (tool === 'list_files' || tool === 'delete_file') {
+        openAgentWindow('files');
+      } else if (tool === 'read_file' || tool === 'write_file') {
+        agentEditorFile = args.name || null;
+        document.getElementById('agent-editor-title').textContent = '📝 ' + (args.name||'Editor');
+        document.getElementById('agent-editor-text').value =
+          tool === 'write_file' ? String(args.content||'') : String(result||'');
+        openAgentWindow('editor');
+      } else if (tool === 'http_request') {
+        document.getElementById('agent-browser-url').textContent = (args.method||'GET') + ' ' + (args.url||'');
+        if (result !== undefined) document.getElementById('agent-browser-body').textContent = String(result).slice(0,2000);
+        openAgentWindow('browser');
+      }
+    }
+    document.querySelectorAll('.agent-icon').forEach(icon => {
+      icon.addEventListener('click', () => openAgentWindow(icon.dataset.win));
+    });
+    document.querySelectorAll('.win-close').forEach(btn => {
+      btn.addEventListener('click', () => document.getElementById('win-' + btn.dataset.win).classList.add('hidden'));
+    });
+    document.getElementById('agent-editor-save').addEventListener('click', () => {
+      const name = agentEditorFile || prompt(state.lang==='de' ? 'Dateiname:' : 'File name:');
+      if (!name) return;
+      const files = loadAgentFiles();
+      files[name] = document.getElementById('agent-editor-text').value.slice(0,100000);
+      saveAgentFiles(files);
+      agentEditorFile = name;
+      document.getElementById('agent-editor-title').textContent = '📝 ' + name;
+      agentLog('💾 ' + name);
+      agentControl.notes.push('User edited file ' + name + ' in the graphical sandbox.');
+    });
+    document.getElementById('agent-term-in').addEventListener('keydown', async (e) => {
+      if (e.key !== 'Enter') return;
+      const code = e.currentTarget.value.trim();
+      if (!code) return;
+      e.currentTarget.value = '';
+      termPrint('$ ' + code);
+      try {
+        const result = await executeAgentTool('run_javascript', { code });
+        termPrint('→ ' + String(result).slice(0,500));
+        agentControl.notes.push('User ran JavaScript in the sandbox terminal: ' + code.slice(0,300) + ' Result: ' + String(result).slice(0,300));
+      } catch (err) { termPrint('Error: ' + (err?.message || err)); }
+    });
 
     document.getElementById('agent-pause-btn').addEventListener('click', (e) => {
       agentControl.paused = !agentControl.paused;
