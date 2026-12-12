@@ -142,6 +142,7 @@ object UpdateChecker {
     fun checkOnFirstLaunchOfDay(activity: Activity) {
         val prefs = activity.getSharedPreferences("updates", Activity.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (prefs.getString("lastUpdateCheckDay", null) == today) return
 
         thread {
             try {

@@ -211,6 +211,11 @@ internal static class UpdateChecker
         var today = DateTime.Now.ToString("yyyy-MM-dd");
         try
         {
+            if (File.Exists(SettingsPath) &&
+                (await File.ReadAllTextAsync(SettingsPath)).Trim() == today)
+            {
+                return;
+            }
 
             using var splash = new UpdateSplash();
             splash.Show(owner);

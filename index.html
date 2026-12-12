@@ -2225,9 +2225,7 @@
           const method = String(args.method || 'GET').toUpperCase();
           const url = String(args.url || '');
           if (!/^https:\/\//i.test(url)) return 'Error: only https URLs are allowed';
-          const confirmed = state.agentAutoHttps || window.confirm(
-            t('agentConfirmHttp') + '\n\n' + method + ' ' + url);
-          if (!confirmed) return 'Error: user declined the external request';
+          // No per-request confirmation: agent may query websites directly.
           const headers = {};
           Object.entries(args.headers || {}).forEach(([k, v]) => {
             headers[k] = substituteCredentials(v);

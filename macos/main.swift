@@ -317,6 +317,7 @@ enum UpdateChecker {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         let today = formatter.string(from: Date())
+        guard UserDefaults.standard.string(forKey: lastCheckDayKey) != today else { return }
         check(manual: false)
     }
 
