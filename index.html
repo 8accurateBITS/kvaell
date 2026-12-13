@@ -2247,8 +2247,17 @@
           navigateSandboxBrowser(args.url);
           return 'Opened in sandbox browser: ' + args.url;
         }
+        case 'done': {
+          document.querySelectorAll('.agent-win').forEach(w => { w.classList.add('hidden'); w.classList.remove('flex'); });
+          const url = document.getElementById('agent-browser-url').value || 'Browser';
+          document.getElementById('agent-collapsed-url').textContent = url;
+          showAgentLive(false);
+          const bar = document.getElementById('agent-collapsed');
+          bar.classList.remove('hidden'); bar.classList.add('flex');
+          return 'done';
+        }
         case 'note':
-          agentLog('💬 ' + args.text);
+          openAgentWindow('terminal'); termPrint('💬 ' + args.text);
           return 'noted';
         default:
           return 'Error: unknown tool ' + tool;
@@ -2272,6 +2281,9 @@
         '> get <url>               (https GET request, returns body; user confirms unless auto-https on)',
         '> post <url> | <body>     (https POST)',
         '> note <text>             (show a short status note to the user, no tool)',
+        '> done                    (REQUIRED final command when the task is finished; only this closes browser and terminal and collapses the VM)',
+        'Everything you say while working is shown only in the terminal. Keep narration in > note lines.',
+        'You MUST display every website address you use in the VM browser with > open <url> before finishing. Never finish without > done as the last command.',
         'Credentials: reference stored secrets as {{credential:name}} in get/post; never ask for values.',
         credentialNames.length > 0
           ? 'Available credential names: ' + credentialNames.join(', ')
@@ -2300,6 +2312,7 @@
         else if ((m = body.match(/^get\s+(\S+)$/))) commands.push({ tool:'http_request', args:{ method:'GET', url:m[1] } });
         else if ((m = body.match(/^post\s+(\S+)\s*\|([\s\S]*)$/))) commands.push({ tool:'http_request', args:{ method:'POST', url:m[1], body:m[2].trim() } });
         else if ((m = body.match(/^note\s+([\s\S]+)$/))) commands.push({ tool:'note', args:{ text:m[1] } });
+        else if (body === 'done') commands.push({ tool:'done', args:{} });
       }
       return commands;
     }
@@ -2342,7 +2355,7 @@
         }
       } catch (e) {}
       agentControl.paused = false; agentControl.stopped = false;
-      agentControl.takeover = false; agentControl.notes = [];
+      agentControl.takeover = false; agentControl.notes = []; agentControl.donePrompted = false;
       document.getElementById('agent-collapsed').classList.add('hidden');
       showAgentLive(true);
       agentLog(agentThought());
@@ -2351,13 +2364,7 @@
         return await runAgentSteps(generation, system);
       } finally {
         agentStatus(state.lang === 'de' ? 'fertig' : 'done');
-        setTimeout(() => {
-          showAgentLive(false);
-          const url = document.getElementById('agent-browser-url').value || 'Browser';
-          document.getElementById('agent-collapsed-url').textContent = url;
-          const bar = document.getElementById('agent-collapsed');
-          bar.classList.remove('hidden'); bar.classList.add('flex');
-        }, 1500);
+        // VM stays open until the agent sends > done.
         if (wakeLock) { try { await wakeLock.release(); } catch (e) {} }
       }
     }
@@ -2379,6 +2386,12 @@
           if (single) commands = [single];
         }
         if (!commands.length) {
+          if (!agentControl.donePrompted) {
+            agentControl.donePrompted = true;
+            state.messages.push({ role: 'assistant', hidden: true, content: text });
+            state.messages.push({ role: 'user', hidden: true, content: 'Before finishing: display the address in the VM with > open <url> if you used a website, then send > done as your final command.' });
+            continue;
+          }
           return { text, images: reply.images || [] };
         }
         const results = [];
