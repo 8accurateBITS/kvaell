@@ -2553,7 +2553,7 @@
       const body = document.getElementById('agent-browser-body');
       input.value = url;
       frame.classList.remove('hidden'); body.classList.add('hidden');
-      frame.src = url;
+      frame.src = 'https://r.jina.ai/' + url; document.getElementById('agent-browser-external').href = url;
       agentLog('🌐 ' + url);
       agentControl.notes.push('User opened in the sandbox browser: ' + url);
     }
