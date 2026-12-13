@@ -300,7 +300,7 @@
           <span class="flex items-center gap-2"><span id="agent-live-status" class="text-[11px] text-[var(--text-muted)]"></span></span>
         </div>
         <div id="agent-desktop" class="relative rounded-xl overflow-hidden border border-[var(--border-subtle)]" style="height:280px;background:linear-gradient(160deg,#1E3A2F,#2d5a48 55%,#7fb069)">
-          <div class="absolute left-2 top-2 flex flex-col gap-2 text-white text-[10px] text-center">
+          <div class="hidden">
             <button type="button" data-win="files" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">🗂️</span>Dateien</button>
             <button type="button" data-win="terminal" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">⌨️</span>Terminal</button>
             <button type="button" data-win="editor" class="agent-icon flex flex-col items-center gap-0.5 w-14 py-1 rounded-lg hover:bg-white/20"><span class="text-2xl">📝</span>Editor</button>
@@ -328,7 +328,7 @@
             <iframe id="agent-browser-frame" class="w-full bg-white flex-1" style="border:0;min-height:0" src="https://example.com" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" title="Sandbox Browser"></iframe>
             <div id="agent-browser-body" class="hidden px-2.5 pb-2 font-mono text-[10px] overflow-y-auto whitespace-pre-wrap break-words" style="height:calc(100% - 62px)"></div>
           </div>
-          <div id="agent-cursor" class="absolute pointer-events-none transition-all duration-700 ease-in-out" style="left:50%;top:50%;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">➤</div>
+          <div id="agent-cursor" style="display:none" data-x=" class="absolute pointer-events-none transition-all duration-700 ease-in-out" style="left:50%;top:50%;font-size:18px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))">➤</div>
           <div class="absolute bottom-0 left-0 right-0 flex items-center gap-2 px-2.5 py-1 bg-black/60 text-white text-[10px]" style="z-index:20"><span class="font-serif italic font-bold">K</span><span id="agent-taskbar" class="flex-1 truncate">Sandbox</span><button type="button" id="agent-takeover-btn2" class="px-2 py-0.5 rounded bg-white/25 text-white">🕹 Steuerung übernehmen</button><button type="button" id="agent-exit-fullscreen" class="hidden px-2 py-0.5 rounded bg-white/25 text-white">✕ Vollbild schließen</button></div>
         </div>
         <div id="agent-live-log" class="font-mono text-[11px] leading-relaxed bg-black/85 text-green-200 rounded-xl p-2.5 h-36 overflow-y-auto whitespace-pre-wrap break-words"></div>
@@ -2284,6 +2284,7 @@
         '> done                    (REQUIRED final command when the task is finished; only this closes browser and terminal and collapses the VM)',
         'Everything you say while working is shown only in the terminal. Keep narration in > note lines.',
         'You MUST display every website address you use in the VM browser with > open <url> before finishing. Never finish without > done as the last command.',
+        'Send > done ONLY when you have a real, complete answer for the user. Never send done after a mere acknowledgement like "Okay, understood, I will search…". First do the work, then answer, then done.',
         'Credentials: reference stored secrets as {{credential:name}} in get/post; never ask for values.',
         credentialNames.length > 0
           ? 'Available credential names: ' + credentialNames.join(', ')
@@ -2394,6 +2395,15 @@
           }
           return { text, images: reply.images || [] };
         }
+        if (commands.some(c => c.tool === 'done')) {
+          const plain = text.split('\n').filter(l => !l.trim().startsWith('>')).join(' ').trim();
+          if (plain.length < 20 && !agentControl.donePrompted) {
+            agentControl.donePrompted = true;
+            state.messages.push({ role: 'assistant', hidden: true, content: text });
+            state.messages.push({ role: 'user', hidden: true, content: 'Not done yet: you have no real answer. Continue working, give the complete answer as normal text, and only then send > done.' });
+            continue;
+          }
+        }
         const results = [];
         for (const call of commands) {
           agentLog(describeToolHuman(call.tool, call.args));
@@ -2441,23 +2451,11 @@
     // --- Graphical sandbox desktop ---
     let agentEditorFile = null;
     async function openAgentWindow(name) {
-      const icon = document.querySelector('.agent-icon[data-win="' + name + '"]');
-      if (icon) {
-        moveAgentCursorTo(icon);
-        await sleep(750);
-        const cursor = document.getElementById('agent-cursor');
-        cursor.style.transform = 'scale(0.7)';
-        await sleep(160);
-        cursor.style.transform = 'scale(1.25)';
-        await sleep(160);
-        cursor.style.transform = 'scale(1)';
-      }
+      name = 'browser';
       document.querySelectorAll('.agent-win').forEach(w => { w.classList.add('hidden'); w.classList.remove('flex'); });
-      const win = document.getElementById('win-' + name);
-      if (win) { win.classList.remove('hidden'); if (name==='browser') win.classList.add('flex'); }
-      document.getElementById('agent-taskbar').textContent = 'Sandbox · ' + name;
-      if (win) moveAgentCursorTo(win);
-      if (name === 'files') renderAgentFiles();
+      const win = document.getElementById('win-browser');
+      if (win) { win.classList.remove('hidden'); win.classList.add('flex'); }
+      document.getElementById('agent-taskbar').textContent = 'Browser';
     }
     function moveAgentCursorTo(el) {
       const desk = document.getElementById('agent-desktop');
