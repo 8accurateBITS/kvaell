@@ -2250,7 +2250,7 @@
         case 'done': {
           document.querySelectorAll('.agent-win').forEach(w => { w.classList.add('hidden'); w.classList.remove('flex'); });
           const url = document.getElementById('agent-browser-url').value || 'Browser';
-          document.getElementById('agent-collapsed-url').textContent = url;
+          document.getElementById('agent-collapsed-url').textContent = url; document.getElementById('agent-collapsed-open').href = agentControl.openedUrl || url;
           showAgentLive(false);
           const bar = document.getElementById('agent-collapsed');
           bar.classList.remove('hidden'); bar.classList.add('flex');
@@ -2284,6 +2284,7 @@
         '> done                    (REQUIRED final command when the task is finished; only this closes browser and terminal and collapses the VM)',
         'Everything you say while working is shown only in the terminal. Keep narration in > note lines.',
         'You MUST display every website address you use in the VM browser with > open <url> before finishing. Never finish without > done as the last command.',
+        'Never put links or URLs in your answer text. Open the direct website in the VM with > open <url> and refer the user to the VM instead.',
         'Send > done ONLY when you have a real, complete answer for the user. Never send done after a mere acknowledgement like "Okay, understood, I will search…". First do the work, then answer, then done.',
         'Credentials: reference stored secrets as {{credential:name}} in get/post; never ask for values.',
         credentialNames.length > 0
@@ -2356,7 +2357,7 @@
         }
       } catch (e) {}
       agentControl.paused = false; agentControl.stopped = false;
-      agentControl.takeover = false; agentControl.notes = []; agentControl.donePrompted = false;
+      agentControl.takeover = false; agentControl.notes = []; agentControl.donePrompted = false; agentControl.openedUrl = '';
       document.getElementById('agent-collapsed').classList.add('hidden');
       showAgentLive(true);
       agentLog(agentThought());
@@ -2397,10 +2398,10 @@
         }
         if (commands.some(c => c.tool === 'done')) {
           const plain = text.split('\n').filter(l => !l.trim().startsWith('>')).join(' ').trim();
-          if (plain.length < 20 && !agentControl.donePrompted) {
+          if ((plain.length < 20 || /https?:\/\//i.test(plain) || !agentControl.openedUrl) && !agentControl.donePrompted) {
             agentControl.donePrompted = true;
             state.messages.push({ role: 'assistant', hidden: true, content: text });
-            state.messages.push({ role: 'user', hidden: true, content: 'Not done yet: you have no real answer. Continue working, give the complete answer as normal text, and only then send > done.' });
+            state.messages.push({ role: 'user', hidden: true, content: 'Not done yet: open the direct website in the VM with > open <url>, give the complete answer as normal text without any links, refer to the VM, and only then send > done.' });
             continue;
           }
         }
